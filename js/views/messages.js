@@ -12,6 +12,12 @@ function otherParty(state, thread, user) {
 
 export function renderMessages(_params, { state, user }) {
   const page = pageHeading("Messages");
+  const assistant = element("section", "card flow-card assistant-inbox");
+  assistant.append(
+    link("Ask HELPERO", "#/assistant"),
+    element("p", "supporting-text", "Preview the automated help assistant."),
+  );
+  page.append(assistant);
   const list = element("ul", "records");
   const conversations = state.conversations.filter(thread => ownsItem(thread, user)).reverse()
     .map(thread => ({ thread, last: state.messages.findLast(message => message.conversationId === thread.id) }))

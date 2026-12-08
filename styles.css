@@ -571,3 +571,32 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
 }
 
 
+
+/* Ask HELPERO preview */
+.assistant-page { max-inline-size: 42rem; }
+.assistant-preview, .assistant-composer { display: grid; gap: .875rem; min-inline-size: 0; }
+.assistant-panel { border-block-start: .25rem solid var(--warm); }
+.assistant-transcript {
+  padding: .75rem; border-radius: .75rem; background: #f0f4ff;
+  overflow-wrap: anywhere;
+}
+.assistant-transcript p { margin: 0; }
+.assistant-composer .field { margin: 0; }
+.assistant-composer .field-error:empty { display: none; }
+.assistant-inbox { border-inline-start: .25rem solid var(--warm); }
+.assistant-entry { justify-self: start; }
+
+
+.assistant-topic-group { display: grid; gap: .625rem; }
+.assistant-topic-group h2 { margin: 0; font-size: 1.1rem; }
+.assistant-topic { background: var(--warm-light); }
+.assistant-transcript {
+  display: grid; gap: .75rem;
+  max-block-size: 23rem; overflow-y: auto;
+}
+.assistant-exchange { padding: .75rem; border-radius: .75rem; background: white; }
+.assistant-exchange h3 { margin: 0 0 .375rem; font-size: .9375rem; }
+.assistant-answer { display: grid; gap: .625rem; }
+.assistant-answer :is(button, a) { min-inline-size: 0; overflow-wrap: anywhere; }
+
+.assistant-answer:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }

@@ -85,7 +85,7 @@ export function renderDashboard(_params, { state, user }) {
     element("h1", "", "Hi, " + user.name.split(/\s+/)[0]),
     element("p", "supporting-text", user.verificationStatus),
   );
-  page.append(greeting);
+  page.append(greeting, link("Ask HELPERO", "#/assistant", "secondary-action assistant-entry"));
   if (user.role === "client") renderClient(page, state, user);
   else renderWorker(page, state, user);
   return page;
