@@ -10,43 +10,76 @@ const roles = [
   {
     id: "client",
     title: "Client",
-    description: "Find and book a service",
-    // Source: Android drawable/ic_user.xml.
-    strokeWidth: "1.5",
-    iconPaths: [
-      "M12,12m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0",
-      "M20,21c0,-2.21 -1.79,-4 -4,-4L8,17c-2.21,0 -4,1.79 -4,4",
-    ],
+    label: "Sign in as Client",
+    buttonClass: "role-card hero-btn-primary",
   },
   {
     id: "worker",
     title: "Worker",
-    description: "Offer your skills",
-    // Source: Android drawable/ic_briefcase.xml.
-    strokeWidth: "1",
-    iconPaths: [
-      "M20,6h-4V4c0,-1.1 -.9,-2 -2,-2h-4c-1.1,0 -2,.9 -2,2v2H4c-1.1,0 -2,.9 -2,2v11c0,1.1 .9,2 2,2h16c1.1,0 2,-.9 2,-2V8c0,-1.1 -.9,-2 -2,-2zM10,4h4v2h-4zM20,19H4V8h16z",
-      "M12,12m-1,0a1,1 0,1 1,2 0a1,1 0,1 1,-2 0",
+    label: "Sign in as Worker",
+    buttonClass: "role-card hero-btn-secondary",
+  },
+];
+
+const heroCategories = [
+  {
+    label: "Carpentry",
+    paths: [
+      "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a6 6 0 0 1-7.9 7.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a6 6 0 0 1 7.9-7.9l-3.1 3.1z",
+    ],
+  },
+  {
+    label: "Electrical",
+    paths: ["M13 2L4.5 13.5H12L11 22l8.5-11.5H12L13 2z"],
+  },
+  {
+    label: "Plumbing",
+    paths: [
+      "M12 3.2C12 3.2 6 10.1 6 14.5a6 6 0 0 0 12 0c0-4.4-6-11.3-6-11.3z",
+      "M9.5 15.2a2.7 2.7 0 0 0 2.7 2.5",
+    ],
+  },
+  {
+    label: "Pet care",
+    paths: ["M12 13.4c-2.6 0-4.6 1.8-4.6 3.7 0 1.3.9 2.1 2.3 2.1h4.6c1.4 0 2.3-.8 2.3-2.1 0-1.9-2-3.7-4.6-3.7z"],
+    dots: [[7.2, 10.2], [10.3, 7.8], [13.7, 7.8], [16.8, 10.2]],
+  },
+  {
+    label: "House cleaning",
+    paths: [
+      "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z",
+      "M18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z",
     ],
   },
 ];
 
-function createIcon(role) {
+function createStripIcon(category) {
   const namespace = "http://www.w3.org/2000/svg";
   const icon = document.createElementNS(namespace, "svg");
   icon.setAttribute("viewBox", "0 0 24 24");
-  icon.setAttribute("width", "32");
-  icon.setAttribute("height", "32");
+  icon.setAttribute("width", "22");
+  icon.setAttribute("height", "22");
   icon.setAttribute("fill", "none");
   icon.setAttribute("stroke", "currentColor");
-  icon.setAttribute("stroke-width", role.strokeWidth);
+  icon.setAttribute("stroke-width", "1.9");
+  icon.setAttribute("stroke-linecap", "round");
+  icon.setAttribute("stroke-linejoin", "round");
+  icon.setAttribute("aria-hidden", "true");
 
-  for (const data of role.iconPaths) {
+  for (const data of category.paths) {
     const path = document.createElementNS(namespace, "path");
     path.setAttribute("d", data);
     icon.append(path);
   }
-
+  for (const [cx, cy] of category.dots ?? []) {
+    const dot = document.createElementNS(namespace, "circle");
+    dot.setAttribute("cx", String(cx));
+    dot.setAttribute("cy", String(cy));
+    dot.setAttribute("r", "1.35");
+    dot.setAttribute("fill", "currentColor");
+    dot.setAttribute("stroke", "none");
+    icon.append(dot);
+  }
   return icon;
 }
 
@@ -54,28 +87,78 @@ export function renderRoleSelection() {
   const section = document.createElement("section");
   section.className = "access-panel role-selection";
 
+  const container = document.createElement("div");
+  container.className = "hero-container";
+
+  const header = document.createElement("header");
+  header.className = "hero-header";
+  const brandLink = document.createElement("a");
+  brandLink.className = "hero-brand";
+  brandLink.href = "#/";
   const logo = document.createElement("img");
   logo.className = "brand";
-  logo.src = "./assets/logo.png";
+  logo.src = "./assets/logo-transparent.png";
   logo.alt = "HELPERO";
+  brandLink.append(logo);
+  header.append(brandLink);
+
+  const main = document.createElement("div");
+  main.className = "hero-main";
+
+  const copy = document.createElement("div");
+  copy.className = "hero-copy";
+
+  const pill = document.createElement("p");
+  pill.className = "hero-pill";
+  pill.textContent = "Home services, made easy";
 
   const heading = document.createElement("h1");
-  heading.textContent = "Continue as";
+  heading.className = "hero-title";
+  const accent = document.createElement("span");
+  accent.textContent = "trusted help";
+  const lineBreak = document.createElement("br");
+  lineBreak.className = "hero-break";
+  heading.append("Find ", accent, lineBreak, " for every job at home.");
+
+  const tagline = document.createElement("p");
+  tagline.className = "supporting-text hero-tagline";
+  tagline.textContent = "Trusted help, right at your door.";
 
   const choices = document.createElement("nav");
-  choices.className = "role-grid";
+  choices.className = "role-grid hero-actions";
   choices.setAttribute("aria-label", "Choose a role");
 
   for (const role of roles) {
-    choices.append(createCardLink({
-      href: `#/login/${role.id}`,
-      icon: createIcon(role),
-      title: role.title,
-      description: role.description,
-    }));
+    const item = document.createElement("a");
+    item.className = role.buttonClass;
+    item.href = `#/login/${role.id}`;
+    item.textContent = role.label;
+    choices.append(item);
   }
 
-  section.append(logo, heading, choices);
+  copy.append(pill, heading, tagline, choices);
+
+  const media = document.createElement("div");
+  media.className = "hero-media";
+  const photo = document.createElement("img");
+  photo.className = "hero-photo";
+  photo.src = "./assets/hero-helper-cutout.png";
+  photo.alt = "HELPERO support specialist wearing a headset";
+  media.append(photo);
+
+  main.append(copy, media);
+  container.append(header, main);
+
+  const strip = document.createElement("ul");
+  strip.className = "hero-strip";
+  strip.setAttribute("aria-label", "Service categories");
+  for (const category of heroCategories) {
+    const item = document.createElement("li");
+    item.append(createStripIcon(category), document.createTextNode(category.label));
+    strip.append(item);
+  }
+
+  section.append(container, strip);
   return section;
 }
 

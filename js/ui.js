@@ -70,7 +70,7 @@ export function button(text, className = "action", type = "button") {
 
 export function brand() {
   const image = element("img", "brand");
-  image.src = "./assets/logo.png";
+  image.src = "./assets/logo-transparent.png";
   image.alt = "HELPERO";
   return image;
 }
