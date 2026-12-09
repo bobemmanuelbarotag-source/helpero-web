@@ -899,11 +899,6 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   }
 }
 
-.form-panel > a::before {
-  content: "\2190";
-  line-height: 1;
-}
-
 .form-panel > a:hover,
 .form-panel > a:focus-visible,
 .form-panel > .secondary-action:hover,
@@ -914,7 +909,7 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   transform: translateY(-2px);
 }
 
-/* Setup Complete ("You're all set!") celebratory card */
+/* Setup Complete ("You're all set!") card */
 .form-panel:not(:has(form)) .form-card {
   justify-items: center;
   text-align: center;
@@ -923,21 +918,6 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
 
 .form-panel:not(:has(form)) .form-card h1 {
   text-align: center;
-}
-
-.form-panel:not(:has(form)) .form-card h1::before {
-  content: "\2713";
-  display: grid;
-  place-items: center;
-  inline-size: 3.5rem;
-  block-size: 3.5rem;
-  margin: 0 auto 1rem;
-  border-radius: 50%;
-  background: var(--warm-light);
-  border: 2px solid var(--warm);
-  color: var(--navy);
-  font-size: 1.5rem;
-  font-weight: 700;
 }
 
 .form-panel:not(:has(form)) .form-card > .supporting-text {
@@ -1111,7 +1091,7 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   position: sticky;
   top: 1rem;
   z-index: 30;
-  inline-size: min(90%, 66.6rem);
+  inline-size: min(92%, 66.6rem);
   margin: 1rem auto 0;
 }
 
@@ -1263,14 +1243,21 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   font-weight: 650;
 }
 
-/* Hero stage + soft curved fade into Services */
+/* Hero stage: serene icy-blue atmospheric wash behind header & headline, balancing the warm arch */
 .role-selection .hero-stage {
   position: relative;
   overflow-x: clip;
   margin-block-start: -5rem;
-  padding-block-start: 6.5rem;
-  padding-block-end: 0;
-  background: var(--surface);
+  padding-block-start: 6rem;
+  padding-block-end: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  background:
+    radial-gradient(ellipse 58% 66% at 22% 40%, rgb(10 17 114 / .11) 0%, #f0f4ff 48%, transparent 80%),
+    radial-gradient(ellipse 65% 45% at 50% 0%, #f0f4ff 0%, transparent 72%),
+    linear-gradient(115deg, #f0f4ff 0%, var(--surface) 62%, var(--surface) 100%);
 }
 
 .role-selection .hero-stage::after {
@@ -1278,7 +1265,7 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   position: absolute;
   inset-inline: -12%;
   inset-block-end: 0;
-  block-size: clamp(4.5rem, 11vw, 8.5rem);
+  block-size: clamp(3.5rem, 8vw, 6.5rem);
   z-index: 0;
   pointer-events: none;
   border-radius: 50% 50% 0 0 / 100% 100% 0 0;
@@ -1288,18 +1275,21 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
 .role-selection .hero-container {
   position: relative;
   z-index: 1;
-  inline-size: min(100%, 74rem);
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  inline-size: min(92%, 66.6rem);
   margin-inline: auto;
-  padding-inline: clamp(1.25rem, 5vw, 3rem);
+  padding-inline: 1.5rem;
 }
 
 .role-selection .hero-main {
   inline-size: 100%;
-  padding-block-start: 1rem;
+  padding-block: .5rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: end;
-  gap: 2.5rem;
+  align-items: center;
+  gap: 2.25rem;
 }
 
 .role-selection .hero-copy {
@@ -1314,12 +1304,14 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   display: inline-flex;
   align-items: center;
   padding: .4375rem 1.0625rem;
+  border: 1px solid rgb(255 255 255 / .90);
   border-radius: var(--hero-radius-pill);
   background: var(--warm-light);
   color: #654432;
   font-size: .875rem;
   font-weight: 600;
   letter-spacing: .01em;
+  box-shadow: 0 6px 16px -10px rgb(10 17 114 / .14);
 }
 
 .role-selection .hero-title {
@@ -1428,12 +1420,12 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   transform: translateY(0);
 }
 
-/* Floating frosted icy-gradient bottom bar anchoring the hero */
+/* Floating frosted warm-gradient bottom bar cleanly positioned below hero */
 .role-selection .hero-dock-wrap {
   position: relative;
   z-index: 4;
   inline-size: min(92%, 66.6rem);
-  margin: -1.25rem auto 1.5rem;
+  margin: .5rem auto 1.5rem;
 }
 
 .role-selection .hero-dock {
@@ -1517,8 +1509,8 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
 
 @media (min-width: 768px) {
   .role-selection .hero-dock-wrap {
-    inline-size: min(90%, 66.6rem);
-    margin: -2.25rem auto 1.75rem;
+    inline-size: min(92%, 66.6rem);
+    margin: 0 auto;
   }
 
   .role-selection .hero-dock {
@@ -1571,8 +1563,8 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 14% 4% 0 4%;
-  border-radius: 999px 999px 0 0;
+  inset: 12% 4% 0 4%;
+  border-radius: 999px 999px 1.75rem 1.75rem;
   background: linear-gradient(180deg, var(--warm-light) 0%, #ffe0b2 60%, var(--warm) 100%);
   animation: heroArchFloat 6s ease-in-out infinite;
 }
@@ -1988,17 +1980,23 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
 }
 
 @media (min-width: 860px) {
+  .role-selection .hero-stage {
+    min-block-size: 100dvh;
+    padding-block-start: 5.5rem;
+    padding-block-end: 1.75rem;
+    gap: 1rem;
+  }
+
   .role-selection .hero-main {
-    grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr);
-    align-items: stretch;
-    gap: clamp(1.5rem, 4vw, 3rem);
-    min-block-size: calc(100dvh - 10.5rem);
-    padding-block-start: .5rem;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    align-items: center;
+    gap: clamp(1.5rem, 3.5vw, 3rem);
+    padding-block: 0;
   }
 
   .role-selection .hero-copy {
     align-self: center;
-    padding-block: 1rem 3rem;
+    padding-block: 0;
   }
 
   .role-selection .hero-break {
@@ -2010,21 +2008,21 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   }
 
   .role-selection .hero-media {
-    align-self: end;
-    inline-size: min(100%, 32rem);
+    align-self: center;
+    inline-size: min(100%, 26rem);
     margin-inline: auto 0;
-    justify-content: flex-end;
-    block-size: 100%;
-    padding-block-start: 1rem;
+    justify-content: center;
+    padding-block-start: 0;
   }
 
   .role-selection .hero-media::before {
-    inset: 14% 0 0 6%;
+    inset: 12% 4% 0 4%;
+    border-radius: 999px 999px 1.75rem 1.75rem;
   }
 
   .role-selection .hero-photo {
-    block-size: clamp(24rem, 74dvh, 40rem);
-    max-block-size: calc(100dvh - 7.5rem);
+    block-size: clamp(20.5rem, 52dvh, 29.5rem);
+    max-block-size: calc(100dvh - 14.5rem);
   }
 
   .role-selection .landing-section {
@@ -2295,6 +2293,1791 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   }
 
   .role-selection :is(.hero-header, .hero-nav-item, .hero-nav-item::after, .hero-menu-btn, .hero-mobile-item, .hero-dock-btn, .role-card, .service-photo-card, .service-card-media img, .service-chip, .service-chip-icon, .step-card, .hero-faq-card, .hero-faq-icon, .hero-faq-icon svg path, .hero-faq-panel, .closing-btn-warm, .closing-btn-outline, .landing-footer-link) {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Phase 3 (Zoned, Clear & Gradient-Polished): Authenticated Shell & Home (#/home) */
+.app-shell:has(.dashboard-shell) {
+  background:
+    radial-gradient(circle at 12% 6%, rgb(10 17 114 / .10) 0%, transparent 44%),
+    radial-gradient(circle at 88% 16%, rgb(255 204 128 / .18) 0%, transparent 38%),
+    radial-gradient(circle at 84% 88%, rgb(10 17 114 / .08) 0%, transparent 46%),
+    linear-gradient(180deg, #f0f4ff 0%, #f0f4ff 62%, var(--warm-light) 100%);
+  padding: 1rem clamp(1rem, 4vw, 2.5rem) 3.5rem;
+}
+
+.dashboard-shell {
+  --dash-radius-panel: 1.5rem;
+  --dash-radius-card: 1rem;
+  --dash-radius-pill: 9999px;
+  --dash-shadow-soft: 0 12px 30px -16px rgb(10 17 114 / .10), 0 2px 8px rgb(10 17 114 / .04);
+  --dash-shadow-hover: 0 18px 38px -16px rgb(10 17 114 / .16), 0 4px 12px rgb(10 17 114 / .06);
+  inline-size: min(100%, 68rem);
+  font-family: "DM Sans", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+}
+
+/* Minimalist sticky floating pill header matching the Start Page */
+.dashboard-shell .shell-header {
+  position: sticky;
+  top: 1rem;
+  z-index: 20;
+  min-block-size: 3.75rem;
+  padding: .45rem 1.375rem;
+  gap: .75rem 1.25rem;
+  border: 1px solid rgb(255 255 255 / .85);
+  border-radius: var(--dash-radius-pill);
+  background: rgb(255 255 255 / .94);
+  color: var(--navy);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .92), var(--dash-shadow-soft);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dashboard-shell .shell-header {
+    background: rgb(255 255 255 / .82);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+  }
+}
+
+.dashboard-shell .home-brand {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  background: transparent;
+  border-radius: .5rem;
+}
+
+.dashboard-shell .home-brand .brand {
+  inline-size: auto;
+  max-inline-size: 7.75rem;
+  block-size: 2.25rem;
+  object-fit: contain;
+}
+
+.dashboard-shell .role-badge {
+  padding: 0 0 0 .875rem;
+  border-inline-start: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.dashboard-shell .nav-primary,
+.dashboard-shell .nav-tools {
+  gap: 1.25rem;
+}
+
+.dashboard-shell .shell-header .home-link {
+  position: relative;
+  min-block-size: 2.25rem;
+  padding: .35rem .15rem;
+  border-radius: 0;
+  background: transparent;
+  color: var(--navy);
+  font-size: .9rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition: color 200ms ease-out;
+}
+
+.dashboard-shell .shell-header .home-link::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: .125rem;
+  block-size: 2px;
+  border-radius: var(--dash-radius-pill);
+  background: var(--warm);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms ease-out;
+}
+
+.dashboard-shell .shell-header .home-link:hover::after,
+.dashboard-shell .shell-header .home-link:focus-visible::after,
+.dashboard-shell .shell-header .home-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+.dashboard-shell .shell-header .home-link[aria-current="page"] {
+  background: transparent;
+  color: var(--navy);
+  font-weight: 650;
+}
+
+.dashboard-shell .shell-nav :focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
+}
+
+.dashboard-shell .shell-header .secondary-action {
+  min-block-size: 2.25rem;
+  padding: .35rem .625rem;
+  border: 0;
+  border-radius: var(--dash-radius-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 550;
+  transition: color 200ms ease-out, background-color 200ms ease-out;
+}
+
+.dashboard-shell .shell-header .secondary-action:hover,
+.dashboard-shell .shell-header .secondary-action:focus-visible {
+  color: var(--navy);
+  background: var(--warm-light);
+}
+
+/* Main Dashboard vertical rhythm */
+.dashboard-shell .dashboard:not(.flow-page) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  padding-block-start: 1.5rem;
+}
+
+/* ZONE 1: Branded Navy-to-Warm Gradient Welcome Banner */
+.dashboard-shell .dashboard-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  padding: clamp(1.5rem, 3.5vw, 2.25rem) clamp(1.5rem, 4vw, 2.5rem);
+  border-radius: var(--dash-radius-panel);
+  background: linear-gradient(125deg, transparent 0%, rgb(255 255 255 / .11) 60%, rgb(255 204 128 / .24) 100%), var(--navy);
+  color: var(--surface);
+  box-shadow: 0 22px 46px -22px rgb(10 17 114 / .38);
+}
+
+.dashboard-shell .dashboard-banner .dashboard-greeting {
+  display: grid;
+  justify-items: start;
+  gap: .5rem;
+}
+
+.dashboard-shell .dashboard-banner .dashboard-greeting h1 {
+  font-size: clamp(1.625rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.03em;
+  color: var(--surface);
+}
+
+.dashboard-shell .dashboard-banner .dashboard-greeting .supporting-text {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .3rem .85rem;
+  border: 1px solid rgb(255 255 255 / .22);
+  border-radius: var(--dash-radius-pill);
+  background: rgb(255 255 255 / .12);
+  color: #f0f4ff;
+  font-size: .8125rem;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+
+.dashboard-shell .dashboard-banner .dashboard-greeting .supporting-text::before {
+  content: "";
+  inline-size: .5rem;
+  block-size: .5rem;
+  border-radius: 50%;
+  background: var(--warm);
+}
+
+.dashboard-shell .dashboard-banner .flow-actions {
+  gap: .75rem;
+  align-items: center;
+}
+
+/* Primary warm-amber gradient pill inside banner (Post a task) */
+.dashboard-shell .dashboard-banner a[href="#/post"].action {
+  min-block-size: 2.85rem;
+  padding: .65rem 1.5rem;
+  border: 1.5px solid var(--warm);
+  border-radius: var(--dash-radius-pill);
+  background: linear-gradient(135deg, var(--warm-light) 0%, var(--warm) 100%);
+  color: #382815;
+  font-size: .9375rem;
+  font-weight: 700;
+  box-shadow: 0 10px 22px -12px rgb(0 0 0 / .28);
+  transition: transform 200ms ease-out, filter 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.dashboard-shell .dashboard-banner a[href="#/post"].action:hover,
+.dashboard-shell .dashboard-banner a[href="#/post"].action:focus-visible {
+  filter: brightness(1.04);
+  box-shadow: 0 14px 28px -12px rgb(0 0 0 / .34);
+  transform: translateY(-2px);
+}
+
+/* Secondary frosted translucent pill inside banner (Ask HELPERO) */
+.dashboard-shell .dashboard-banner .assistant-entry {
+  min-block-size: 2.85rem;
+  padding: .65rem 1.375rem;
+  border: 1.5px solid rgb(255 255 255 / .52);
+  border-radius: var(--dash-radius-pill);
+  background: rgb(255 255 255 / .12);
+  color: var(--surface);
+  font-size: .9375rem;
+  font-weight: 650;
+  transition: transform 200ms ease-out, background-color 200ms ease-out, border-color 200ms ease-out;
+}
+
+.dashboard-shell .dashboard-banner .assistant-entry:hover,
+.dashboard-shell .dashboard-banner .assistant-entry:focus-visible {
+  background: rgb(255 255 255 / .22);
+  border-color: var(--surface);
+  transform: translateY(-2px);
+}
+
+.dashboard-shell .dashboard-banner :focus-visible {
+  outline: 3px solid var(--warm);
+  outline-offset: 3px;
+}
+
+/* ZONE 2: Clearly Divided Luminous White Surface Panels */
+.dashboard-shell .dashboard:not(.flow-page) .dashboard-section {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 3vw, 1.875rem);
+  border: 1px solid rgb(255 255 255 / .92);
+  border-radius: var(--dash-radius-panel);
+  background: rgb(255 255 255 / .90);
+  box-shadow: 0 16px 40px -20px rgb(10 17 114 / .14), 0 2px 8px rgb(10 17 114 / .04);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dashboard-shell .dashboard:not(.flow-page) .dashboard-section {
+    background: rgb(255 255 255 / .82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+}
+
+.dashboard-shell .dashboard:not(.flow-page) .dashboard-section > h2 {
+  margin: 0;
+  padding-block-end: 0;
+  border-block-end: 0;
+  font-size: clamp(1.125rem, 2vw, 1.3125rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -.02em;
+  color: var(--navy);
+}
+
+/* ZONE 3: Client Service Categories — Smooth Horizontal Thumbnail Tiles (no tap outline) */
+.dashboard-shell .category-grid {
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dashboard-shell .category-card {
+  border: 0;
+  border-radius: 1.125rem;
+  background: linear-gradient(120deg, var(--surface) 0%, #f0f4ff 100%);
+  box-shadow: 0 8px 22px -14px rgb(10 17 114 / .12), 0 1px 4px rgb(10 17 114 / .04);
+  overflow: hidden;
+  transition: transform 240ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms cubic-bezier(.22, 1, .36, 1), background 240ms ease-out;
+}
+
+.dashboard-shell .category-card:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(120deg, var(--surface) 0%, var(--warm-light) 100%);
+  box-shadow: 0 16px 32px -14px rgb(10 17 114 / .18), 0 2px 8px rgb(10 17 114 / .06);
+}
+
+.dashboard-shell .category-card:active {
+  transform: scale(.985);
+}
+
+.dashboard-shell .category-card a {
+  position: static;
+  isolation: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .875rem;
+  aspect-ratio: auto;
+  min-height: 0;
+  padding: .55rem 1.125rem .55rem .55rem;
+  border-radius: inherit;
+  color: var(--navy);
+  text-align: start;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dashboard-shell .category-card a:focus,
+.dashboard-shell .category-card a:active {
+  outline: none;
+  box-shadow: none;
+}
+
+.dashboard-shell .category-card a:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.dashboard-shell .category-card:has(a:focus-visible) {
+  box-shadow: 0 14px 28px -14px rgb(10 17 114 / .20), 0 0 0 2px var(--navy);
+}
+
+.dashboard-shell .category-card a::before,
+.dashboard-shell .category-card a::after {
+  content: none;
+}
+
+.dashboard-shell .category-media {
+  display: block;
+  flex: 0 0 auto;
+  inline-size: 4.25rem;
+  block-size: 4.25rem;
+  border-radius: .875rem;
+  overflow: hidden;
+  background: #f0f4ff;
+}
+
+.dashboard-shell .category-card img {
+  position: static;
+  z-index: auto;
+  inset: auto;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  border-radius: 0;
+  margin: 0;
+  box-shadow: none;
+  transition: transform 320ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.dashboard-shell .category-card:hover img {
+  transform: scale(1.06);
+}
+
+.dashboard-shell .category-label {
+  display: flex;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .5rem;
+  padding: 0;
+  background: transparent;
+  color: var(--navy);
+  font-size: .95rem;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  line-height: 1.3;
+}
+
+/* Client More Services soft borderless bar inside Services panel */
+.dashboard-shell .category-details {
+  margin: .25rem 0 0;
+  padding: .875rem 1.25rem;
+  border: 0;
+  border-radius: var(--dash-radius-card);
+  background: linear-gradient(90deg, #f0f4ff 0%, var(--canvas) 50%, var(--warm-light) 100%);
+  box-shadow: none;
+}
+
+.dashboard-shell .category-details:hover,
+.dashboard-shell .category-details[open] {
+  border-color: transparent;
+}
+
+.dashboard-shell .category-details summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .15rem 0;
+  color: var(--navy);
+  font-size: .9375rem;
+  font-weight: 650;
+}
+
+.dashboard-shell .category-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.dashboard-shell .category-details summary::after {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.875rem;
+  block-size: 1.875rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--navy);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgb(10 17 114 / .08);
+  transition: background-color 200ms ease-out;
+}
+
+.dashboard-shell .category-details[open] summary::after {
+  content: "\2212";
+  background: var(--warm);
+}
+
+.dashboard-shell .more-services {
+  list-style: none;
+  margin: 1rem 0 .25rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .625rem;
+}
+
+.dashboard-shell .more-services a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.375rem;
+  padding: .45rem 1.05rem;
+  border: 0;
+  border-radius: var(--dash-radius-pill);
+  background: var(--surface);
+  color: var(--navy);
+  font-size: .875rem;
+  font-weight: 550;
+  text-decoration: none;
+  box-shadow: 0 4px 12px -6px rgb(10 17 114 / .12);
+  transition: transform 200ms ease-out, background-color 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.dashboard-shell .more-services a:hover,
+.dashboard-shell .more-services a:focus-visible {
+  background: var(--warm-light);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px -8px rgb(10 17 114 / .16), 0 0 0 1.5px var(--warm);
+}
+
+/* ZONE 4: Worker KPI Cards (clear individual cards with top gradient bars) */
+.dashboard-shell .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.125rem;
+}
+
+.dashboard-shell .stat {
+  position: relative;
+  overflow: hidden;
+  padding: 1.375rem 1.5rem;
+  border: 1px solid rgb(10 17 114 / .07);
+  border-radius: 1.25rem;
+  background: linear-gradient(180deg, var(--surface) 0%, #f0f4ff 100%);
+  box-shadow: var(--dash-shadow-soft);
+  color: var(--navy);
+  display: grid;
+  gap: .35rem;
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out;
+}
+
+.dashboard-shell .stat::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 4px;
+  background: linear-gradient(90deg, var(--warm) 0%, #ffe0b2 100%);
+}
+
+.dashboard-shell .stat:nth-child(2)::before {
+  background: linear-gradient(90deg, var(--navy) 0%, #f0f4ff 100%);
+}
+
+.dashboard-shell .stat:hover {
+  transform: translateY(-2px);
+  border-color: var(--warm);
+  box-shadow: var(--dash-shadow-hover);
+}
+
+.dashboard-shell .stat dt {
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: #654432;
+}
+
+.dashboard-shell .stat dd {
+  margin: 0;
+  font-size: clamp(1.625rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--navy);
+}
+
+/* Worker 2-column queues wrapper (Booking requests | Matching leads) */
+.dashboard-shell .dashboard-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* Record items & empty states inside white section panels */
+.dashboard-shell .dashboard:not(.flow-page) .records {
+  gap: .75rem;
+}
+
+.dashboard-shell .dashboard:not(.flow-page) .record {
+  align-items: center;
+  padding: 1rem 1.25rem;
+  gap: .625rem 1rem;
+  border: 0;
+  border-radius: 1.125rem;
+  background: linear-gradient(120deg, var(--surface) 0%, #f0f4ff 100%);
+  box-shadow: 0 8px 22px -14px rgb(10 17 114 / .12), 0 1px 4px rgb(10 17 114 / .04);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 240ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms cubic-bezier(.22, 1, .36, 1), background 240ms ease-out;
+}
+
+.dashboard-shell .dashboard:not(.flow-page) .record:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(120deg, var(--surface) 0%, var(--warm-light) 100%);
+  box-shadow: 0 16px 32px -14px rgb(10 17 114 / .18), 0 2px 8px rgb(10 17 114 / .06);
+}
+
+.dashboard-shell .dashboard:not(.flow-page) .record:active {
+  transform: scale(.99);
+}
+
+.dashboard-shell .dashboard:not(.flow-page) .record > div {
+  display: grid;
+  gap: .2rem;
+}
+
+.dashboard-shell .dashboard:not(.flow-page) .record a {
+  font-size: .96875rem;
+  font-weight: 700;
+  color: var(--navy);
+  text-decoration: none;
+}
+
+.dashboard-shell .dashboard:not(.flow-page) .record a:hover,
+.dashboard-shell .dashboard:not(.flow-page) .record a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+
+.dashboard-shell .dashboard:not(.flow-page) .record .supporting-text {
+  font-size: .85rem;
+  color: #485364;
+}
+
+.dashboard-shell .dashboard:not(.flow-page) .record > span.supporting-text {
+  display: inline-flex;
+  align-items: center;
+  padding: .3rem .8rem;
+  border-radius: var(--dash-radius-pill);
+  background: var(--warm-light);
+  color: #654432;
+  font-size: .78rem;
+  font-weight: 650;
+}
+
+.dashboard-shell .dashboard:not(.flow-page) .empty-state {
+  padding: 1.75rem 1.25rem;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--dash-radius-card);
+  background: linear-gradient(180deg, var(--canvas) 0%, var(--surface) 100%);
+  box-shadow: none;
+  color: #485364;
+  font-size: .925rem;
+  text-align: center;
+}
+
+/* Logout & confirmation modals inside authenticated shell */
+.dashboard-shell .modal {
+  inline-size: min(calc(100% - 2rem), 30rem);
+  padding: clamp(1.5rem, 4vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  box-shadow: 0 24px 52px -18px rgb(10 17 114 / .22);
+  font-family: "DM Sans", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+}
+
+.dashboard-shell .modal::backdrop {
+  background: rgb(10 17 50 / .42);
+  backdrop-filter: blur(4px);
+}
+
+.dashboard-shell .modal h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--navy);
+}
+
+.dashboard-shell .modal .actions {
+  gap: .75rem;
+  margin-block-start: 1.25rem;
+}
+
+.dashboard-shell .modal .actions .action {
+  min-block-size: 2.75rem;
+  padding: .55rem 1.35rem;
+  border: 1.5px solid var(--navy);
+  border-radius: var(--dash-radius-pill);
+  background: linear-gradient(135deg, transparent 0%, rgb(255 255 255 / .14) 100%), var(--navy);
+  color: var(--surface);
+  font-weight: 650;
+}
+
+.dashboard-shell .modal .actions .secondary-action {
+  min-block-size: 2.75rem;
+  padding: .55rem 1.35rem;
+  border: 1.5px solid var(--navy);
+  border-radius: var(--dash-radius-pill);
+  background: var(--surface);
+  color: var(--navy);
+  font-weight: 650;
+}
+
+.dashboard-shell .modal .actions .secondary-action:hover,
+.dashboard-shell .modal .actions .secondary-action:focus-visible {
+  background: var(--warm-light);
+}
+
+/* Desktop layout refinements */
+@media (min-width: 768px) {
+  .dashboard-shell .category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.125rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .dashboard-shell .dashboard-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phone responsiveness */
+@media (max-width: 767px) {
+  .app-shell:has(.dashboard-shell) {
+    padding: .75rem 1rem calc(5.25rem + env(safe-area-inset-bottom));
+  }
+
+  .dashboard-shell .shell-header {
+    position: static;
+    margin-inline: 0;
+    padding: .625rem 1rem;
+    border-radius: var(--dash-radius-card);
+  }
+
+  .dashboard-shell .dashboard-banner {
+    padding: 1.375rem 1.25rem;
+    border-radius: 1.25rem;
+  }
+
+  .dashboard-shell .dashboard-banner .flow-actions {
+    inline-size: 100%;
+  }
+
+  .dashboard-shell .dashboard-banner :is(.action, .assistant-entry) {
+    flex: 1 1 auto;
+  }
+
+  .dashboard-shell .nav-primary {
+    background: rgb(255 255 255 / .94);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -6px 20px -10px rgb(10 17 114 / .10);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .dashboard-shell .nav-primary {
+      background: rgb(255 255 255 / .82);
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+    }
+  }
+
+  .dashboard-shell .nav-primary .home-link {
+    border-radius: var(--dash-radius-pill);
+    color: #485364;
+    font-size: .84rem;
+    font-weight: 550;
+  }
+
+  .dashboard-shell .nav-primary .home-link::after {
+    content: none;
+  }
+
+  .dashboard-shell .nav-primary .home-link[aria-current="page"] {
+    background: var(--warm-light);
+    color: var(--navy);
+    font-weight: 650;
+  }
+
+  .dashboard-shell .category-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .625rem;
+  }
+
+  .dashboard-shell .category-card a {
+    padding: .5rem .875rem .5rem .5rem;
+    gap: .75rem;
+  }
+
+  .dashboard-shell .category-media {
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    border-radius: .75rem;
+  }
+
+  .dashboard-shell .category-label {
+    padding: 0;
+    font-size: .9rem;
+  }
+
+  .dashboard-shell .stats-grid {
+    gap: .625rem;
+  }
+
+  .dashboard-shell .stat {
+    padding: .95rem .625rem;
+    text-align: center;
+  }
+
+  .dashboard-shell .stat dt {
+    font-size: .65rem;
+    letter-spacing: .04em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell :is(.home-link, .home-link::after, .secondary-action, .dashboard-banner .action, .assistant-entry, .category-card, .category-card img, .category-label::after, .category-details, .category-details summary::after, .more-services a, .stat, .record) {
+    transition: none;
+    transform: none;
+  }
+}
+
+
+/* Phase 4: Authenticated Flow Pages — Branded Tab Banners, Landscape Forms, Directory, Bookings, Tasks, Chat, Profile, Notifications, Help & Ask HELPERO */
+.dashboard-shell .flow-page {
+  max-inline-size: 68rem;
+  inline-size: 100%;
+  margin-inline: auto;
+  display: grid;
+  gap: 1.375rem;
+  padding-block-start: 1.625rem;
+}
+
+/* Unified branded navy-to-warm top banner for every authenticated tab (matches #/home banner) */
+.dashboard-shell .flow-page > .dashboard-greeting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  padding: clamp(1rem, 2.2vw, 1.375rem) clamp(1.375rem, 3vw, 2rem);
+  border-radius: 1.25rem;
+  background: linear-gradient(125deg, transparent 0%, rgb(255 255 255 / .11) 60%, rgb(255 204 128 / .24) 100%), var(--navy);
+  color: var(--surface);
+  box-shadow: 0 20px 42px -22px rgb(10 17 114 / .36);
+}
+
+.dashboard-shell .flow-page > .dashboard-greeting h1 {
+  order: -1;
+  margin: 0;
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -.025em;
+  color: var(--surface);
+}
+
+/* Frosted Back glass pill nested cleanly inside the tab banner */
+.dashboard-shell .flow-page > .dashboard-greeting .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-block-size: 2.375rem;
+  padding: .4rem 1.05rem;
+  border: 1px solid rgb(255 255 255 / .36);
+  border-radius: var(--dash-radius-pill);
+  background: rgb(255 255 255 / .14);
+  color: var(--surface);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 200ms ease-out, background-color 200ms ease-out, border-color 200ms ease-out;
+}
+
+.dashboard-shell .flow-page > .dashboard-greeting .back-link:hover,
+.dashboard-shell .flow-page > .dashboard-greeting .back-link:focus-visible {
+  background: rgb(255 255 255 / .24);
+  border-color: var(--warm);
+  transform: translateY(-1px);
+}
+
+.dashboard-shell .flow-page > .dashboard-greeting :focus-visible {
+  outline: 3px solid var(--warm);
+  outline-offset: 3px;
+}
+
+@media (max-width: 559px) {
+  .dashboard-shell .flow-page > .dashboard-greeting {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: .625rem;
+    padding: 1.125rem 1.25rem;
+  }
+
+  .dashboard-shell .flow-page > .dashboard-greeting h1 {
+    order: 0;
+  }
+}
+
+/* Elevated clean white flow cards */
+.dashboard-shell .flow-card {
+  gap: 1.125rem;
+  padding: clamp(1.375rem, 3vw, 2rem);
+  border: 1px solid rgb(255 255 255 / .92);
+  border-radius: 1.25rem;
+  background: rgb(255 255 255 / .94);
+  box-shadow: 0 16px 40px -20px rgb(10 17 114 / .14), 0 2px 8px rgb(10 17 114 / .04);
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out;
+}
+
+.dashboard-shell .flow-card h2 {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -.015em;
+  color: var(--navy);
+}
+
+.dashboard-shell .flow-card h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.dashboard-shell .flow-page .dashboard-section {
+  display: grid;
+  gap: 1rem;
+}
+
+.dashboard-shell .flow-page .dashboard-section > h2 {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--navy);
+}
+
+/* Clean non-underlined card title links */
+.dashboard-shell .flow-card :is(h2, .person-row) a,
+.dashboard-shell .flow-card > a:not(.action):not(.secondary-action) {
+  color: var(--navy);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dashboard-shell .flow-card :is(h2, .person-row) a:hover,
+.dashboard-shell .flow-card :is(h2, .person-row) a:focus-visible,
+.dashboard-shell .flow-card > a:not(.action):not(.secondary-action):hover,
+.dashboard-shell .flow-card > a:not(.action):not(.secondary-action):focus-visible {
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+
+/* Unified pill buttons across all flow pages */
+.dashboard-shell .flow-page .action {
+  min-block-size: 2.85rem;
+  padding: .625rem 1.5rem;
+  border: 1.5px solid var(--navy);
+  border-radius: var(--dash-radius-pill);
+  background: linear-gradient(135deg, transparent 0%, rgb(255 255 255 / .14) 100%), var(--navy);
+  color: var(--surface);
+  font-size: .9375rem;
+  font-weight: 650;
+  text-decoration: none;
+  box-shadow: 0 10px 24px -14px rgb(10 17 114 / .32);
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out, background 200ms ease-out;
+}
+
+.dashboard-shell .flow-page .action:hover:not(:disabled),
+.dashboard-shell .flow-page .action:focus-visible:not(:disabled) {
+  background: linear-gradient(135deg, rgb(255 255 255 / .06) 0%, rgb(255 255 255 / .22) 100%), var(--navy);
+  box-shadow: 0 16px 32px -14px rgb(10 17 114 / .40);
+  transform: translateY(-2px);
+}
+
+.dashboard-shell .flow-page .action:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.dashboard-shell .flow-page .secondary-action {
+  min-block-size: 2.85rem;
+  padding: .625rem 1.35rem;
+  border: 1.5px solid var(--navy);
+  border-radius: var(--dash-radius-pill);
+  background: var(--surface);
+  color: var(--navy);
+  font-size: .9375rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: transform 200ms ease-out, background-color 200ms ease-out, border-color 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.dashboard-shell .flow-page .secondary-action:hover:not(:disabled),
+.dashboard-shell .flow-page .secondary-action:focus-visible:not(:disabled) {
+  background: var(--warm-light);
+  box-shadow: 0 10px 22px -14px rgb(10 17 114 / .16);
+  transform: translateY(-2px);
+}
+
+/* Unified form controls inside all flow forms (Post a task, Book, Account, Verify, Review, Chat, FAQ) */
+.dashboard-shell .flow-page .field {
+  gap: .375rem;
+  align-content: start;
+}
+
+.dashboard-shell .flow-page .field-label {
+  font-size: .875rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.dashboard-shell .flow-page .field :is(input, select, textarea) {
+  min-block-size: 2.9rem;
+  padding: .625rem .95rem;
+  border: 1.5px solid var(--border);
+  border-radius: .875rem;
+  background-color: var(--surface);
+  color: var(--navy);
+  font-size: .95rem;
+  transition: border-color 200ms ease-out, background-color 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.dashboard-shell .flow-page .field textarea {
+  min-block-size: 5.5rem;
+  line-height: 1.5;
+}
+
+.dashboard-shell .flow-page .field :is(input, select, textarea):hover:not(:disabled):not(:focus) {
+  border-color: #aeb5c0;
+}
+
+.dashboard-shell .flow-page .field :is(input, select, textarea):focus {
+  background-color: var(--surface);
+  border-color: var(--navy);
+  box-shadow: 0 0 0 4px #f0f4ff;
+}
+
+.dashboard-shell .flow-page .field :is(input, select, textarea):disabled {
+  border: 1.5px dashed var(--border);
+  background-color: var(--canvas);
+  color: var(--muted);
+  opacity: .78;
+}
+
+.dashboard-shell .flow-page .field [aria-invalid="true"] {
+  border-color: #a22c27;
+  background-color: #fff6f5;
+}
+
+.dashboard-shell .flow-page .field input[type="file"] {
+  padding: .45rem .65rem;
+  font-size: .875rem;
+  color: #485364;
+  cursor: pointer;
+}
+
+.dashboard-shell .flow-page .field input[type="file"]::file-selector-button {
+  margin-inline-end: .75rem;
+  padding: .4rem .9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--dash-radius-pill);
+  background: var(--warm-light);
+  color: var(--navy);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 200ms ease-out;
+}
+
+.dashboard-shell .flow-page .field input[type="file"]:not(:disabled)::file-selector-button:hover {
+  background: var(--warm);
+}
+
+/* Pill choice groups (Payment method, Skills, Ratings, Tags) inside flow forms */
+.dashboard-shell .flow-page .skills {
+  padding: .875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #f0f4ff 0%, var(--surface) 100%);
+}
+
+.dashboard-shell .flow-page .skills legend {
+  padding-inline: .375rem;
+  font-size: .875rem;
+  font-weight: 650;
+  color: var(--navy);
+}
+
+.dashboard-shell .flow-page .skill-choices {
+  gap: .5rem;
+  margin-block-start: .25rem;
+}
+
+.dashboard-shell .flow-page .skill-option {
+  min-block-size: 2.375rem;
+  padding: .35rem .875rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--dash-radius-pill);
+  background: var(--surface);
+  color: var(--navy);
+  font-size: .875rem;
+  font-weight: 550;
+  transition: border-color 200ms ease-out, background-color 200ms ease-out, transform 200ms ease-out;
+}
+
+.dashboard-shell .flow-page .skill-option:hover {
+  border-color: var(--warm);
+  transform: translateY(-1px);
+}
+
+.dashboard-shell .flow-page .skill-option:has(:checked) {
+  background: var(--warm-light);
+  border-color: var(--warm);
+  font-weight: 650;
+}
+
+/* Landscape 2-column form layout on desktop (>= 720px) for all flow forms */
+@media (min-width: 720px) {
+  .dashboard-shell .flow-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.375rem;
+    row-gap: 1rem;
+    align-items: start;
+  }
+
+  .dashboard-shell .flow-form > :is(h2, p, .person-row, .photo-grid, .flow-actions, .field-error, .action, .secondary-action),
+  .dashboard-shell .flow-form > .field:has(#category),
+  .dashboard-shell .flow-form > .field:has(textarea),
+  .dashboard-shell .flow-form > .field:has(#street),
+  .dashboard-shell .flow-form > .field:has(#name),
+  .dashboard-shell .flow-form > .field:has(#location),
+  .dashboard-shell .flow-form > .field:has(#avatar),
+  .dashboard-shell .flow-form > .field:has(#photos),
+  .dashboard-shell .flow-form > .skills:is(#services, #stars, #tags) {
+    grid-column: 1 / -1;
+  }
+
+  .dashboard-shell .flow-form > .action {
+    justify-self: start;
+    min-inline-size: 13rem;
+  }
+}
+
+/* Worker Directory (#/workers/:categoryId), Worker & Client Selection Cards — Adopted Service-Card Layout & Smooth Effect */
+.dashboard-shell .directory-search {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-block-size: 3.125rem;
+  padding: .75rem 1.375rem;
+  border: 1.5px solid rgb(255 255 255 / .94);
+  border-radius: var(--dash-radius-pill);
+  background: var(--surface);
+  color: var(--navy);
+  font-size: .96875rem;
+  box-shadow: 0 10px 26px -14px rgb(10 17 114 / .14), 0 2px 6px rgb(10 17 114 / .04);
+  transition: border-color 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.dashboard-shell .directory-search:focus {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 4px #f0f4ff, 0 12px 28px -14px rgb(10 17 114 / .18);
+}
+
+.dashboard-shell .directory-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .dashboard-shell .directory-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .dashboard-shell .directory-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.125rem;
+  }
+}
+
+/* Unified Service-Card Effect across Workers, Bookings, Messages, Applicants & Client Cards */
+.dashboard-shell .flow-page .records:not(.chat-list):not(.directory-grid) {
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .dashboard-shell .flow-page .records:not(.chat-list):not(.directory-grid):not(:has(.faq-item)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.125rem;
+  }
+}
+
+.dashboard-shell .flow-page .records > .empty-state {
+  grid-column: 1 / -1;
+}
+
+.dashboard-shell .worker-card,
+.dashboard-shell .flow-page .records > .flow-card {
+  gap: 1rem;
+  padding: 1.25rem 1.375rem;
+  border: 0;
+  border-radius: 1.125rem;
+  background: linear-gradient(120deg, var(--surface) 0%, #f0f4ff 100%);
+  box-shadow: 0 10px 26px -16px rgb(10 17 114 / .12), 0 1px 4px rgb(10 17 114 / .04);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 240ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms cubic-bezier(.22, 1, .36, 1), background 240ms ease-out;
+}
+
+.dashboard-shell .worker-card:hover,
+.dashboard-shell .flow-page .records > .flow-card:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(120deg, var(--surface) 0%, var(--warm-light) 100%);
+  box-shadow: 0 18px 36px -16px rgb(10 17 114 / .18), 0 2px 8px rgb(10 17 114 / .06);
+}
+
+.dashboard-shell .worker-card:active,
+.dashboard-shell .flow-page .records > .flow-card:active {
+  transform: scale(.99);
+}
+
+.dashboard-shell .worker-card :is(a, button):focus:not(:focus-visible),
+.dashboard-shell .flow-page .records > .flow-card :is(a, button):focus:not(:focus-visible) {
+  outline: none;
+}
+
+.dashboard-shell .worker-card .flow-actions {
+  inline-size: 100%;
+  padding-block-start: .875rem;
+  border-block-start: 1px solid rgb(10 17 114 / .07);
+  gap: .625rem;
+}
+
+.dashboard-shell .worker-card .flow-actions :is(.action, .secondary-action) {
+  flex: 1 1 auto;
+  min-block-size: 2.5rem;
+  padding: .45rem 1rem;
+  font-size: .875rem;
+}
+
+/* Rounded-square Avatars matching the Service Card thumbnails */
+.dashboard-shell .avatar {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: .875rem;
+  background: linear-gradient(135deg, var(--warm-light) 0%, #ffe0b2 100%);
+  color: var(--navy);
+  border: 2px solid var(--surface);
+  box-shadow: 0 4px 12px -4px rgb(10 17 114 / .14);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Detail Lists (Bookings, Task Details, Worker Profile, Profile, Verify Status) */
+.dashboard-shell .flow-details {
+  gap: .75rem;
+}
+
+.dashboard-shell .flow-details > div {
+  padding: .875rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: .875rem;
+  background: linear-gradient(180deg, #f0f4ff 0%, var(--surface) 100%);
+}
+
+.dashboard-shell .flow-details dt {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #654432;
+}
+
+.dashboard-shell .flow-details dd {
+  margin-block-start: .25rem;
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+/* Status pills, progress bar, notifications, chat, FAQ & Assistant */
+.dashboard-shell .status-pill {
+  padding: .325rem .875rem;
+  border-radius: var(--dash-radius-pill);
+  background: var(--warm-light);
+  color: #654432;
+  font-size: .8125rem;
+  font-weight: 700;
+}
+
+.dashboard-shell .status-terminal {
+  background: #edf0f4;
+  color: #485364;
+}
+
+.dashboard-shell .booking-progress {
+  block-size: .625rem;
+  border-radius: var(--dash-radius-pill);
+  overflow: hidden;
+}
+
+.dashboard-shell .notification-unread {
+  border-inline-start: 4px solid var(--navy);
+  background: linear-gradient(135deg, #f0f4ff 0%, var(--surface) 100%);
+}
+
+.dashboard-shell .chat-message {
+  padding: .875rem 1.125rem;
+  border-radius: 1.125rem 1.125rem 1.125rem .35rem;
+  background: #f0f4ff;
+  color: var(--navy);
+}
+
+.dashboard-shell .chat-mine {
+  border-radius: 1.125rem 1.125rem .35rem 1.125rem;
+  background: linear-gradient(135deg, var(--warm-light) 0%, #ffe0b2 100%);
+}
+
+.dashboard-shell .faq-item {
+  padding: 1rem 1.375rem;
+  border: 1px solid rgb(255 255 255 / .92);
+  border-radius: 1.25rem;
+  background: rgb(255 255 255 / .94);
+  box-shadow: var(--dash-shadow-soft);
+}
+
+.dashboard-shell .faq-item summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--navy);
+}
+
+.dashboard-shell .faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.dashboard-shell .faq-item summary::after {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  inline-size: 1.875rem;
+  block-size: 1.875rem;
+  border-radius: 50%;
+  background: var(--warm-light);
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.dashboard-shell .faq-item[open] summary::after {
+  content: "\2212";
+  background: var(--warm);
+}
+
+.dashboard-shell .flow-page .empty-state {
+  padding: 1.75rem 1.5rem;
+  border: 1.5px dashed var(--border);
+  border-radius: 1.25rem;
+  background: rgb(255 255 255 / .78);
+  box-shadow: none;
+  color: #485364;
+  text-align: center;
+}
+
+/* Fully tappable Ask HELPERO oblong card at top of Messages tab */
+.dashboard-shell .flow-page .assistant-inbox {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem 1.25rem;
+  padding: 1.05rem 1.375rem;
+  border: 0;
+  border-inline-start: 4px solid var(--warm);
+  border-radius: 1.125rem;
+  background: linear-gradient(115deg, var(--surface) 0%, #f0f4ff 58%, var(--warm-light) 100%);
+  box-shadow: 0 10px 26px -16px rgb(10 17 114 / .12), 0 1px 4px rgb(10 17 114 / .04);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 240ms cubic-bezier(.22, 1, .36, 1), box-shadow 240ms cubic-bezier(.22, 1, .36, 1), background 240ms ease-out;
+}
+
+.dashboard-shell .flow-page .assistant-inbox:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(115deg, var(--surface) 0%, var(--warm-light) 100%);
+  box-shadow: 0 18px 36px -16px rgb(10 17 114 / .18), 0 2px 8px rgb(10 17 114 / .06);
+}
+
+.dashboard-shell .flow-page .assistant-inbox:active {
+  transform: scale(.99);
+}
+
+.dashboard-shell .flow-page .assistant-inbox a {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--navy);
+  text-decoration: none;
+}
+
+.dashboard-shell .flow-page .assistant-inbox a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.dashboard-shell .flow-page .assistant-inbox a:hover {
+  text-decoration: none;
+}
+
+.dashboard-shell .flow-page .assistant-inbox a:focus {
+  outline: none;
+}
+
+.dashboard-shell .flow-page .assistant-inbox:has(a:focus-visible) {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.dashboard-shell .flow-page .assistant-inbox .supporting-text {
+  margin: 0;
+  font-size: .9rem;
+  color: #485364;
+}
+
+/* Ask HELPERO (#/assistant) — Clean Centered AI Chat Canvas + Compact Quick Topics Strip (Client & Worker) */
+.dashboard-shell .flow-page.assistant-page {
+  max-inline-size: 56rem;
+  gap: 1rem;
+}
+
+.dashboard-shell .flow-page.assistant-page > .dashboard-greeting {
+  padding: .95rem clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+.dashboard-shell .flow-page.assistant-page > .dashboard-greeting h1 {
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+}
+
+.dashboard-shell .assistant-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* 1. Primary Hero: Centered Conversation & Inline Composer Canvas */
+.dashboard-shell .assistant-panel {
+  order: 1;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  justify-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(11.5rem, 1fr) auto;
+  gap: .875rem;
+  padding: 1.25rem clamp(1.125rem, 2.5vw, 1.625rem) 1.125rem;
+  border: 1px solid rgb(255 255 255 / .95);
+  border-radius: 1.375rem;
+  background: rgb(255 255 255 / .96);
+  box-shadow: 0 20px 44px -24px rgb(10 17 114 / .16), 0 2px 8px rgb(10 17 114 / .04);
+}
+
+.dashboard-shell .assistant-panel::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 3px;
+  background: linear-gradient(90deg, var(--navy) 0%, var(--warm) 100%);
+}
+
+.dashboard-shell .assistant-panel > h2 {
+  margin: 0;
+  font-size: .8125rem;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.dashboard-shell .assistant-transcript {
+  inline-size: 100%;
+  display: grid;
+  justify-items: stretch;
+  align-content: start;
+  gap: 1rem;
+  min-block-size: 11.5rem;
+  max-block-size: 23rem;
+  padding: 1.125rem 1.25rem;
+  border: 1px solid rgb(10 17 114 / .06);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #f0f4ff 0%, rgb(255 255 255 / .82) 100%);
+  overflow-y: auto;
+}
+
+.dashboard-shell .assistant-transcript > .supporting-text {
+  justify-self: center;
+  margin: auto;
+  padding: 2.25rem 1rem;
+  max-inline-size: 28rem;
+  text-align: center;
+  font-size: .95rem;
+  line-height: 1.55;
+  color: #485364;
+}
+
+/* Clean Editorial Conversation Exchanges */
+.dashboard-shell .assistant-exchange {
+  inline-size: 100%;
+  display: grid;
+  gap: .625rem;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dashboard-shell .assistant-exchange h3 {
+  justify-self: end;
+  max-inline-size: 80%;
+  margin: 0;
+  padding: .55rem 1rem;
+  border: 1px solid #ffe0b2;
+  border-radius: 1.125rem 1.125rem .25rem 1.125rem;
+  background: var(--warm-light);
+  color: #382815;
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.dashboard-shell .assistant-answer {
+  justify-self: start;
+  max-inline-size: 92%;
+  display: grid;
+  gap: .75rem;
+  padding: .95rem 1.125rem;
+  border: 1px solid rgb(10 17 114 / .07);
+  border-radius: .25rem 1.125rem 1.125rem 1.125rem;
+  background: var(--surface);
+  color: var(--navy);
+  font-size: .9375rem;
+  line-height: 1.6;
+  box-shadow: 0 6px 18px -12px rgb(10 17 114 / .12);
+}
+
+.dashboard-shell .assistant-answer .flow-actions {
+  gap: .45rem;
+}
+
+.dashboard-shell .assistant-answer .secondary-action {
+  min-block-size: 2.1rem;
+  padding: .3rem .875rem;
+  border: 0;
+  border-radius: var(--dash-radius-pill);
+  background: #f0f4ff;
+  color: var(--navy);
+  font-size: .825rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.dashboard-shell .assistant-answer .secondary-action:hover:not(:disabled),
+.dashboard-shell .assistant-answer .secondary-action:focus-visible:not(:disabled) {
+  background: var(--warm-light);
+  box-shadow: none;
+  transform: none;
+}
+
+/* Modern Inline Chat Composer Dock (Input + Send aligned on one row) */
+.dashboard-shell .assistant-composer {
+  inline-size: 100%;
+  display: grid;
+  gap: .5rem .75rem;
+  padding-block-start: .625rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.dashboard-shell .assistant-composer .field {
+  gap: .25rem;
+}
+
+.dashboard-shell .assistant-composer .field-label {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.dashboard-shell .assistant-composer .field input {
+  min-block-size: 2.75rem;
+  padding: .55rem 1.1rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--dash-radius-pill);
+  background-color: var(--surface);
+  font-size: .9375rem;
+}
+
+.dashboard-shell .assistant-composer > .supporting-text {
+  margin: 0;
+  font-size: .78rem;
+  color: var(--muted);
+}
+
+.dashboard-shell .assistant-composer .flow-actions {
+  gap: .45rem;
+  align-items: center;
+}
+
+.dashboard-shell .assistant-composer .action {
+  min-block-size: 2.75rem;
+  padding: .5rem 1.5rem;
+  font-size: .9rem;
+}
+
+.dashboard-shell .assistant-composer .secondary-action {
+  min-block-size: 2.5rem;
+  padding: .4rem .8rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.dashboard-shell .assistant-composer .secondary-action:hover:not(:disabled),
+.dashboard-shell .assistant-composer .secondary-action:focus-visible:not(:disabled) {
+  background: var(--warm-light);
+  color: var(--navy);
+  box-shadow: none;
+  transform: none;
+}
+
+.dashboard-shell .assistant-composer .secondary-action:disabled {
+  opacity: .38;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+@media (min-width: 600px) {
+  .dashboard-shell .assistant-composer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .dashboard-shell .assistant-composer > .field {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .dashboard-shell .assistant-composer > .flow-actions {
+    grid-column: 2;
+    grid-row: 1;
+    margin-block-start: 1.375rem;
+    justify-content: flex-end;
+  }
+
+  .dashboard-shell .assistant-composer > .supporting-text {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* 2. Quiet Helper Scope Caption (centered below chat, zero card clutter) */
+.dashboard-shell .assistant-preview > .supporting-text {
+  order: 2;
+  margin: .75rem auto 1rem;
+  padding: 0 .75rem;
+  max-inline-size: 44rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+  font-size: .8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* 3. Calm, Single Unified Quick-Topics Strip (clean horizontal rows below chat) */
+.dashboard-shell .assistant-topic-group {
+  order: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: .45rem 1rem;
+  padding: .75rem 1.125rem;
+  border-inline: 1px solid rgb(255 255 255 / .92);
+  border-block-start: 1px solid var(--border);
+  border-block-end: 0;
+  border-radius: 0;
+  background: rgb(255 255 255 / .84);
+  box-shadow: none;
+}
+
+@media (min-width: 680px) {
+  .dashboard-shell .assistant-topic-group {
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    padding: .75rem 1.375rem;
+  }
+}
+
+.dashboard-shell .assistant-preview > .assistant-topic-group:first-of-type {
+  border-block-start: 1px solid rgb(255 255 255 / .92);
+  border-radius: 1.125rem 1.125rem 0 0;
+}
+
+.dashboard-shell .assistant-preview > .assistant-topic-group:has(+ .assistant-panel) {
+  border-block-end: 1px solid rgb(255 255 255 / .92);
+  border-radius: 0 0 1.125rem 1.125rem;
+  box-shadow: 0 14px 32px -22px rgb(10 17 114 / .12);
+}
+
+.dashboard-shell .assistant-topic-group h2 {
+  margin: 0;
+  padding: 0;
+  font-size: .6875rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #654432;
+}
+
+.dashboard-shell .assistant-topic-group .flow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+
+/* Soft, borderless prompt chips (calm, scannable, zero noisy button outlines) */
+.dashboard-shell .flow-page .assistant-topic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: auto;
+  min-block-size: 2rem;
+  padding: .3rem .85rem;
+  border: 0;
+  border-radius: var(--dash-radius-pill);
+  background: #f0f4ff;
+  color: var(--navy);
+  font-size: .825rem;
+  font-weight: 550;
+  text-align: center;
+  box-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+.dashboard-shell .flow-page .assistant-topic::after {
+  content: none;
+}
+
+.dashboard-shell .flow-page .assistant-topic-group:first-of-type .assistant-topic {
+  background: var(--warm-light);
+  color: #382815;
+}
+
+.dashboard-shell .flow-page .assistant-topic:hover:not(:disabled) {
+  background: var(--warm-light);
+  color: var(--navy);
+  box-shadow: none;
+  transform: none;
+}
+
+.dashboard-shell .flow-page .assistant-topic-group:first-of-type .assistant-topic:hover:not(:disabled) {
+  background: #ffe0b2;
+  color: #382815;
+}
+
+.dashboard-shell .flow-page .assistant-topic:active:not(:disabled) {
+  transform: scale(.98);
+  outline: none;
+}
+
+.dashboard-shell .flow-page .assistant-topic:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.dashboard-shell .flow-page .assistant-topic:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+/* Quiet centered footer links (View bookings / Read the FAQ) */
+.dashboard-shell .assistant-page > .flow-actions {
+  justify-content: center;
+  gap: .5rem 1.25rem;
+  padding-block-start: .25rem;
+}
+
+.dashboard-shell .assistant-page > .flow-actions .secondary-action {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-block-size: 2.25rem;
+  padding: .3rem .75rem;
+  border: 0;
+  border-radius: var(--dash-radius-pill);
+  background: transparent;
+  color: var(--navy);
+  font-size: .85rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.dashboard-shell .assistant-page > .flow-actions .secondary-action:hover,
+.dashboard-shell .assistant-page > .flow-actions .secondary-action:focus-visible {
+  background: rgb(255 255 255 / .82);
+  box-shadow: none;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell .flow-page :is(.back-link, .flow-card, .action, .secondary-action, .assistant-topic, .skill-option, .directory-search, input, select, textarea) {
     transition: none;
     transform: none;
   }

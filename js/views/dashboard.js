@@ -33,15 +33,18 @@ function renderClient(page, state, user) {
   const more = element("ul", "more-services");
   for (const category of categories) {
     const item = element("li", category.image ? "card category-card" : "");
-    const browse = link(category.label, "#/workers/" + category.id);
-    item.append(browse);
     if (category.image) {
+      const browse = link("", "#/workers/" + category.id);
+      const media = element("span", "category-media");
       const image = element("img");
       image.src = "./assets/" + category.image;
       image.alt = "";
-      browse.prepend(image);
+      media.append(image);
+      browse.append(media, element("span", "category-label", category.label));
+      item.append(browse);
       photos.append(item);
     } else {
+      item.append(link(category.label, "#/workers/" + category.id));
       more.append(item);
     }
   }
@@ -57,7 +60,7 @@ function renderClient(page, state, user) {
       return task.status + " · " + count + (count === 1 ? " applicant" : " applicants");
     },
   );
-  page.append(catalog, actionsRow(link("Post a task", "#/post", "action")), posted);
+  page.append(catalog, posted);
 }
 
 function renderWorker(page, state, user) {
@@ -73,19 +76,27 @@ function renderWorker(page, state, user) {
     stats.append(stat);
   }
   const leads = matchingOpenTasks(state, user);
-  page.append(stats, records("Booking requests", requests, "No new requests right now.", "#/booking/"),
+  const queues = element("div", "dashboard-columns");
+  queues.append(
+    records("Booking requests", requests, "No new requests right now.", "#/booking/"),
     records("Matching leads", leads, "No leads match your skills yet.", "#/task/",
-      task => "Posted by " + userName(state, task.clientId)));
+      task => "Posted by " + userName(state, task.clientId)),
+  );
+  page.append(stats, queues);
 }
 
 export function renderDashboard(_params, { state, user }) {
   const page = element("div", "dashboard");
+  const banner = element("div", "dashboard-banner");
   const greeting = element("div", "dashboard-greeting");
   greeting.append(
     element("h1", "", "Hi, " + user.name.split(/\s+/)[0]),
     element("p", "supporting-text", user.verificationStatus),
   );
-  page.append(greeting, link("Ask HELPERO", "#/assistant", "secondary-action assistant-entry"));
+  const bannerActions = actionsRow(link("Ask HELPERO", "#/assistant", "secondary-action assistant-entry"));
+  if (user.role === "client") bannerActions.prepend(link("Post a task", "#/post", "action"));
+  banner.append(greeting, bannerActions);
+  page.append(banner);
   if (user.role === "client") renderClient(page, state, user);
   else renderWorker(page, state, user);
   return page;

@@ -384,10 +384,7 @@ export function renderRoleSelection(_params, context = {}) {
   const browseBtn = document.createElement("button");
   browseBtn.type = "button";
   browseBtn.className = "hero-dock-btn";
-  browseBtn.append(
-    document.createTextNode("Browse services"),
-    createLineIcon(["M12 5v14", "M6 13l6 6 6-6"], [], 16),
-  );
+  browseBtn.textContent = "Browse services";
   browseBtn.addEventListener("click", () => jumpTo("hero-services"));
 
   dockBar.append(dockList, browseBtn);
