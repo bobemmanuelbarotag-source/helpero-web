@@ -1,7 +1,9 @@
 import { activeUser, readState } from "./store.js";
-import { isRole } from "./validation.js";
-import { renderMessage, renderShell } from "./ui.js";
+import { isAuthRole, isRole } from "./validation.js";
+import { actionsRow, button, element, link, renderMessage, renderShell } from "./ui.js";
 import { releasePreviews } from "./media.js";
+import { reconcileBookingExpirations, switchOrAddRole } from "./domain.js";
+import { t } from "./i18n.js";
 
 function readSegments(hash) {
   const path = hash.slice(1);
@@ -34,9 +36,17 @@ function matchRoute(path, segments) {
 }
 
 function guard(route, user) {
-  const ready = user?.setupStep === "done" && user.termsAccepted;
-  if (route.access === "guest") return user ? (ready ? "#/home" : "#/setup") : null;
-  if (!user) return "#/";
+  if (route.access === "public") return null;
+  if (!user) return route.access === "guest" ? null : "#/";
+
+  const isAdmin = user.roles?.includes("admin") || user.role === "admin";
+  if (isAdmin) {
+    return route.access === "admin" ? null : "#/admin/verifications";
+  }
+
+  const ready = user.setupStep === "done" && user.termsAccepted;
+  if (route.access === "guest") return ready ? "#/home" : "#/setup";
+  if (route.access === "admin") return ready ? "#/home" : "#/setup";
   if (route.access === "setup") return ready ? "#/home" : null;
   return ready ? null : "#/setup";
 }
@@ -58,6 +68,11 @@ export function startRouter(outlet, routes, logout) {
     return () => navigate("#/", true);
   }
 
+  function onSwitchRole(userId, nextRole) {
+    const destination = switchOrAddRole(userId, nextRole);
+    return () => navigate(destination, true);
+  }
+
   let currentView;
 
   function renderRoute(moveFocus = true) {
@@ -68,11 +83,13 @@ export function startRouter(outlet, routes, logout) {
     const segments = readSegments(path);
     let view;
     try {
+      reconcileBookingExpirations();
       const state = readState();
       const user = activeUser(state);
       for (const route of routes) {
         const params = matchRoute(route.path, segments);
-        if (!params || ("role" in params && !isRole(params.role))) continue;
+        if (!params) continue;
+        if ("role" in params && !(route.allowAdminRole ? isAuthRole(params.role) : isRole(params.role))) continue;
 
         const redirect = guard(route, user);
         if (redirect) {
@@ -82,7 +99,7 @@ export function startRouter(outlet, routes, logout) {
         if (!route.role || user?.role === route.role) {
           const entry = history.state;
           view = route.render(params, {
-            state, user, navigate, onLogout, signal, query: new URLSearchParams(search),
+            state, user, navigate, onLogout, onSwitchRole, signal, query: new URLSearchParams(search),
             routeState: entry?.userId === user?.id ? entry?.filters : undefined,
             saveRouteState: filters => {
               if (!signal.aborted) history.replaceState({ userId: user?.id, filters }, "");
@@ -95,27 +112,48 @@ export function startRouter(outlet, routes, logout) {
         navigate("#/", true);
         return;
       }
-      const home = user?.setupStep === "done" && user.termsAccepted;
-      view ??= renderMessage("Page unavailable", "Return to HELPERO to continue.", user
-        ? { href: home ? "#/home" : "#/setup", text: home ? "Back to dashboard" : "Resume setup" }
-        : undefined);
-      if (home) view = renderShell(view, user, state, () => onLogout(user.id));
+      const isAdmin = user?.roles?.includes("admin") || user?.role === "admin";
+      const home = Boolean(user && (isAdmin || (user.setupStep === "done" && user.termsAccepted)));
+      view ??= renderMessage(
+        "Page unavailable",
+        "Return to HELPERO to continue.",
+        user
+          ? { href: isAdmin ? "#/admin/verifications" : (home ? "#/home" : "#/setup"), text: isAdmin ? "Back to review queue" : (home ? "Back to dashboard" : "Resume setup") }
+          : undefined,
+      );
+      if (home) {
+        const latestState = readState() ?? state;
+        const latestUser = activeUser(latestState) ?? user;
+        view = renderShell(view, latestUser, latestState, () => onLogout(latestUser.id), nextRole => onSwitchRole(latestUser.id, nextRole));
+      }
     } catch {
-      view = renderMessage("HELPERO could not load this page", "Reload to try again.");
+      const recovery = element("section", "access-panel");
+      const card = element("div", "card message-card");
+      card.append(
+        element("h1", "", t("error.loadTitle")),
+        element("p", "supporting-text", t("error.loadDesc")),
+      );
+      const retryBtn = button(t("error.retry"), "action");
+      retryBtn.addEventListener("click", () => renderRoute(true));
+      const homeLink = link(t("common.backHome"), "#/", "secondary-action");
+      card.append(actionsRow(retryBtn, homeLink));
+      recovery.append(card);
+      view = recovery;
     }
 
     releasePreviews(outlet);
     outlet.replaceChildren(view);
     const heading = view.querySelector("h1");
-    document.title = `HELPERO · ${heading.textContent}`;
-    if (moveFocus) {
-      heading.tabIndex = -1;
-      heading.focus();
+    if (heading) {
+      document.title = `HELPERO · ${heading.textContent}`;
+      if (moveFocus) {
+        heading.tabIndex = -1;
+        heading.focus();
+      }
     }
   }
 
   window.addEventListener("hashchange", () => renderRoute());
+  window.addEventListener("helpero:langchange", () => renderRoute(false));
   renderRoute(false);
 }
-
-

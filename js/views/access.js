@@ -1,10 +1,18 @@
 import {
-  brand, button, createCardLink, element, errorLine, field, link, openDialog, setOptions, wireForm,
+  actionsRow, brand, button, createCardLink, element, errorLine, field, formatSchedule, link, openDialog, setOptions, wireForm,
 } from "../ui.js";
+import { createLanguageSwitcher, t } from "../i18n.js";
 import { categories } from "../data/categories.js";
 import { barangaysByMunicipality, municipalities, province } from "../data/locations.js";
-import { agreeToTerms, finishSetup, login, saveWorkerSetup, signup } from "../domain.js";
-import { idRules, idTypes, loginRules, profileRules, signupRules } from "../validation.js";
+import { setupAgreementSummary } from "../data/legal.js";
+import {
+  agreeToTerms, finishSetup, InputError, login, requestPasswordReset, resetPassword, saveWorkerSetup, signup,
+} from "../domain.js";
+import { withImages } from "../media.js";
+import {
+  forgotPasswordRules, idRules, idTypes, loginRules, profileRules, resetPasswordRules, signupRules,
+} from "../validation.js";
+import { buildWorkerDetailFields, readWorkerDetailFields, stagedPortfolioEditor } from "./worker-fields.js";
 
 const roles = [
   {
@@ -170,7 +178,7 @@ const heroFaqs = [
   },
   {
     question: "Who do I contact for support?",
-    answer: "Once you sign in, open Help or Ask HELPERO from your dashboard for quick answers about bookings, accounts, and safety.",
+    answer: "Reach HELPERO Support at support@helpero.ph or +63 917 800 4357 (Mon–Sat, 8 AM – 6 PM PH). Once signed in, you can also submit a support ticket in Help or Ask HELPERO.",
   },
 ];
 
@@ -239,9 +247,11 @@ export function renderRoleSelection(_params, context = {}) {
   brandLink.append(logo);
 
   const navLinks = [
-    { id: "hero-services", label: "Services" },
-    { id: "hero-how-it-works", label: "How it works" },
-    { id: "hero-help", label: "Help" },
+    { id: "hero-services", label: t("landing.navServices") },
+    { id: "hero-how-it-works", label: t("landing.navHow") },
+    { href: "#/about", label: t("landing.navAbout") },
+    { href: "#/safety", label: t("landing.navSafety") },
+    { href: "#/contact", label: t("landing.navContact") },
   ];
 
   const desktopNav = document.createElement("nav");
@@ -279,6 +289,14 @@ export function renderRoleSelection(_params, context = {}) {
   }
 
   for (const item of navLinks) {
+    if (item.href) {
+      const deskLink = link(item.label, item.href, "hero-nav-item");
+      desktopNav.append(deskLink);
+      const mobLink = link(item.label, item.href, "hero-mobile-item");
+      mobLink.addEventListener("click", () => setMenuOpen(false));
+      mobileMenu.append(mobLink);
+      continue;
+    }
     const deskBtn = document.createElement("button");
     deskBtn.type = "button";
     deskBtn.className = "hero-nav-item";
@@ -296,7 +314,14 @@ export function renderRoleSelection(_params, context = {}) {
     navButtonsById.set(item.id, [deskBtn, mobBtn]);
   }
 
-  header.append(brandLink, desktopNav, menuBtn);
+  const langSwitcher = createLanguageSwitcher();
+  mobileMenu.append(createLanguageSwitcher({ inline: true }));
+
+  const navDivider = document.createElement("span");
+  navDivider.className = "hero-header-divider";
+  navDivider.setAttribute("aria-hidden", "true");
+
+  header.append(brandLink, desktopNav, navDivider, langSwitcher, menuBtn);
   headerWrap.append(header, mobileMenu);
 
   // Hero stage (clean white canvas fading softly into Services)
@@ -314,34 +339,40 @@ export function renderRoleSelection(_params, context = {}) {
 
   const pill = document.createElement("p");
   pill.className = "hero-pill";
-  pill.textContent = "Home services, made easy";
+  pill.textContent = t("landing.pill");
 
   const heading = document.createElement("h1");
   heading.className = "hero-title";
   const accent = document.createElement("span");
-  accent.textContent = "trusted help";
+  accent.textContent = t("landing.heroAccent");
   const lineBreak = document.createElement("br");
   lineBreak.className = "hero-break";
-  heading.append("Find ", accent, lineBreak, " for every job at home.");
+  heading.append(t("landing.heroPre"), accent, lineBreak, t("landing.heroPost"));
 
   const tagline = document.createElement("p");
   tagline.className = "supporting-text hero-tagline";
-  tagline.textContent = "Trusted help, right at your door.";
+  tagline.textContent = t("landing.tagline");
 
-  const choices = document.createElement("nav");
-  choices.id = "hero-role-actions";
-  choices.className = "role-grid hero-actions";
-  choices.setAttribute("aria-label", "Choose a role");
+  const actionBlock = element("div", "hero-action-block");
+  actionBlock.id = "hero-role-actions";
 
-  for (const role of roles) {
-    const item = document.createElement("a");
-    item.className = role.buttonClass;
-    item.href = `#/login/${role.id}`;
-    item.textContent = role.label;
-    choices.append(item);
-  }
+  const primaryRow = element("div", "role-grid hero-actions");
+  primaryRow.setAttribute("aria-label", "Sign up");
+  primaryRow.append(
+    link(t("landing.clientSignup"), "#/signup/client", "role-card hero-btn-primary"),
+    link(t("landing.workerSignup"), "#/signup/worker", "role-card hero-btn-secondary"),
+  );
 
-  copy.append(pill, heading, tagline, choices);
+  const signInLine = element("p", "hero-signin-strip");
+  signInLine.append(
+    document.createTextNode(t("landing.alreadyHave") + " "),
+    link(t("landing.clientSignIn"), "#/login/client", "hero-signin-link"),
+    element("span", "hero-signin-dot", "·"),
+    link(t("landing.workerSignIn"), "#/login/worker", "hero-signin-link"),
+  );
+
+  actionBlock.append(primaryRow, signInLine);
+  copy.append(pill, heading, tagline, actionBlock);
 
   const media = document.createElement("div");
   media.className = "hero-media";
@@ -384,7 +415,7 @@ export function renderRoleSelection(_params, context = {}) {
   const browseBtn = document.createElement("button");
   browseBtn.type = "button";
   browseBtn.className = "hero-dock-btn";
-  browseBtn.textContent = "Browse services";
+  browseBtn.textContent = t("landing.browseServices");
   browseBtn.addEventListener("click", () => jumpTo("hero-services"));
 
   dockBar.append(dockList, browseBtn);
@@ -405,25 +436,22 @@ export function renderRoleSelection(_params, context = {}) {
   servicesHeader.className = "landing-header hero-reveal";
   const servicesEyebrow = document.createElement("p");
   servicesEyebrow.className = "landing-eyebrow";
-  servicesEyebrow.textContent = "Our services";
+  servicesEyebrow.textContent = t("landing.servicesEyebrow");
   const servicesTitle = document.createElement("h2");
   servicesTitle.id = "hero-services-heading";
-  servicesTitle.textContent = "What do you need help with?";
+  servicesTitle.textContent = t("landing.servicesTitle");
   const servicesSubtitle = document.createElement("p");
   servicesSubtitle.className = "landing-subtitle";
-  servicesSubtitle.textContent = "Pick a category and get matched with trusted helpers.";
+  servicesSubtitle.textContent = t("landing.servicesSub");
   servicesHeader.append(servicesEyebrow, servicesTitle, servicesSubtitle);
-
-  const featuredCategories = categories.filter(item => item.image);
-  const moreCategories = categories.filter(item => !item.image);
 
   const featuredGrid = document.createElement("ul");
   featuredGrid.className = "service-photo-grid";
-  featuredGrid.setAttribute("aria-label", "Featured service categories");
-  featuredCategories.forEach((category, index) => {
+  featuredGrid.setAttribute("aria-label", "All service categories");
+  categories.forEach((category, index) => {
     const card = document.createElement("li");
     card.className = "service-photo-card hero-reveal";
-    card.style.setProperty("--reveal-delay", `${index * 65}ms`);
+    card.style.setProperty("--reveal-delay", `${Math.min(index, 8) * 50}ms`);
 
     const mediaBox = document.createElement("div");
     mediaBox.className = "service-card-media";
@@ -435,8 +463,8 @@ export function renderRoleSelection(_params, context = {}) {
     mediaBox.append(img);
 
     const meta = featuredServiceCopy[category.id] ?? {
-      tag: "Home service",
-      description: "Reliable local help matched to your schedule.",
+      tag: category.tag ?? "Home service",
+      description: category.description ?? "Reliable local help matched to your schedule.",
     };
 
     const body = document.createElement("div");
@@ -456,36 +484,7 @@ export function renderRoleSelection(_params, context = {}) {
     featuredGrid.append(card);
   });
 
-  const moreBlock = document.createElement("div");
-  moreBlock.className = "service-more-block";
-
-  const moreEyebrow = document.createElement("p");
-  moreEyebrow.className = "landing-eyebrow hero-reveal";
-  moreEyebrow.textContent = "More services";
-
-  const chipsList = document.createElement("ul");
-  chipsList.className = "service-chips";
-  chipsList.setAttribute("aria-label", "More service categories");
-  moreCategories.forEach((category, index) => {
-    const chip = document.createElement("li");
-    chip.className = "service-chip hero-reveal";
-    chip.style.setProperty("--reveal-delay", `${Math.min(index, 8) * 40}ms`);
-
-    const iconSpec = moreServiceIcons[category.id] ?? fallbackServiceIcon;
-    const iconWrap = document.createElement("span");
-    iconWrap.className = "service-chip-icon";
-    iconWrap.append(createLineIcon(iconSpec.paths, iconSpec.dots ?? [], 18));
-
-    const label = document.createElement("span");
-    label.className = "service-chip-label";
-    label.textContent = category.label;
-
-    chip.append(iconWrap, label);
-    chipsList.append(chip);
-  });
-
-  moreBlock.append(moreEyebrow, chipsList);
-  servicesInner.append(servicesHeader, featuredGrid, moreBlock);
+  servicesInner.append(servicesHeader, featuredGrid);
   servicesAnchor.append(servicesInner);
 
   // Section: How it works
@@ -615,24 +614,31 @@ export function renderRoleSelection(_params, context = {}) {
   ctaCopy.className = "closing-cta-copy";
   const ctaTag = document.createElement("p");
   ctaTag.className = "closing-cta-eyebrow";
-  ctaTag.textContent = "Get started";
+  ctaTag.textContent = t("landing.closingEyebrow");
   const ctaHeading = document.createElement("h2");
   ctaHeading.id = "hero-closing-heading";
-  ctaHeading.textContent = "Ready to get things done at home?";
+  ctaHeading.textContent = t("landing.closingTitle");
   const ctaSub = document.createElement("p");
-  ctaSub.textContent = `Connecting households and local workers across ${province}.`;
-  ctaCopy.append(ctaTag, ctaHeading, ctaSub);
+  ctaSub.textContent = t("landing.closingSub");
+  const signInRow = element("p", "closing-signin-row");
+  signInRow.append(
+    document.createTextNode(t("landing.closingSignInNote") + " "),
+    link(t("landing.clientSignIn"), "#/login/client", "closing-inline-link"),
+    document.createTextNode(" · "),
+    link(t("landing.workerSignIn"), "#/login/worker", "closing-inline-link"),
+  );
+  ctaCopy.append(ctaTag, ctaHeading, ctaSub, signInRow);
 
   const ctaActions = document.createElement("div");
   ctaActions.className = "closing-cta-actions";
   const ctaClient = document.createElement("a");
   ctaClient.className = "closing-btn-warm";
-  ctaClient.href = "#/login/client";
-  ctaClient.textContent = "Sign in as Client";
+  ctaClient.href = "#/signup/client";
+  ctaClient.textContent = t("landing.clientSignup");
   const ctaWorker = document.createElement("a");
   ctaWorker.className = "closing-btn-outline";
-  ctaWorker.href = "#/login/worker";
-  ctaWorker.textContent = "Sign in as Worker";
+  ctaWorker.href = "#/signup/worker";
+  ctaWorker.textContent = t("landing.workerSignup");
   ctaActions.append(ctaClient, ctaWorker);
 
   ctaBanner.append(ctaCopy, ctaActions);
@@ -663,16 +669,24 @@ export function renderRoleSelection(_params, context = {}) {
   footerMeta.textContent = `${municipalities.length} municipalities \u00b7 ${categories.length} service categories`;
   footerBrandCol.append(footerLogo, footerSummary, footerMeta);
 
-  const exploreCol = document.createElement("div");
-  exploreCol.className = "landing-footer-col";
-  const exploreHeading = document.createElement("h3");
-  exploreHeading.textContent = "Explore";
-  const exploreList = document.createElement("ul");
+  const companyCol = document.createElement("div");
+  companyCol.className = "landing-footer-col";
+  const companyHeading = document.createElement("h3");
+  companyHeading.textContent = "Company";
+  const companyList = document.createElement("ul");
+  for (const [label, href] of [
+    [t("page.about"), "#/about"],
+    [t("page.safety"), "#/safety"],
+    [t("page.contact"), "#/contact"],
+  ]) {
+    const li = document.createElement("li");
+    li.append(link(label, href, "landing-footer-link"));
+    companyList.append(li);
+  }
   for (const [label, action] of [
-    ["Services", () => jumpTo("hero-services")],
-    ["How it works", () => jumpTo("hero-how-it-works")],
+    [t("landing.navServices"), () => jumpTo("hero-services")],
+    [t("landing.navHow"), () => jumpTo("hero-how-it-works")],
     ["Help & FAQ", () => jumpTo("hero-help")],
-    ["Back to top", () => window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" })],
   ]) {
     const li = document.createElement("li");
     const btn = document.createElement("button");
@@ -681,9 +695,9 @@ export function renderRoleSelection(_params, context = {}) {
     btn.textContent = label;
     btn.addEventListener("click", action);
     li.append(btn);
-    exploreList.append(li);
+    companyList.append(li);
   }
-  exploreCol.append(exploreHeading, exploreList);
+  companyCol.append(companyHeading, companyList);
 
   const accountCol = document.createElement("div");
   accountCol.className = "landing-footer-col";
@@ -691,30 +705,55 @@ export function renderRoleSelection(_params, context = {}) {
   accountHeading.textContent = "Accounts";
   const accountList = document.createElement("ul");
   for (const [label, href] of [
-    ["Client sign-in", "#/login/client"],
-    ["Worker sign-in", "#/login/worker"],
-    ["Create client account", "#/signup/client"],
-    ["Create worker account", "#/signup/worker"],
+    [t("landing.clientSignup"), "#/signup/client"],
+    [t("landing.workerSignup"), "#/signup/worker"],
+    [t("landing.clientSignIn"), "#/login/client"],
+    [t("landing.workerSignIn"), "#/login/worker"],
+    ["Reviewer sign-in", "#/login/admin"],
   ]) {
     const li = document.createElement("li");
-    const a = document.createElement("a");
-    a.className = "landing-footer-link";
-    a.href = href;
-    a.textContent = label;
-    li.append(a);
+    li.append(link(label, href, "landing-footer-link"));
     accountList.append(li);
   }
   accountCol.append(accountHeading, accountList);
 
-  footerGrid.append(footerBrandCol, exploreCol, accountCol);
+  const legalCol = document.createElement("div");
+  legalCol.className = "landing-footer-col";
+  const legalHeading = document.createElement("h3");
+  legalHeading.textContent = "Legal & Trust";
+  const legalList = document.createElement("ul");
+  for (const [label, href] of [
+    [t("page.terms"), "#/terms"],
+    [t("page.privacy"), "#/privacy"],
+    [t("page.safety"), "#/safety"],
+    [t("page.contact"), "#/contact"],
+  ]) {
+    const li = document.createElement("li");
+    li.append(link(label, href, "landing-footer-link"));
+    legalList.append(li);
+  }
+  legalCol.append(legalHeading, legalList);
+
+  footerGrid.append(footerBrandCol, companyCol, accountCol, legalCol);
 
   const footerBar = document.createElement("div");
   footerBar.className = "landing-footer-bar";
   const copyNote = document.createElement("p");
   copyNote.textContent = "HELPERO \u00b7 Home Services Platform";
+  const barLinks = document.createElement("div");
+  barLinks.className = "landing-footer-legal";
+  for (const [label, href] of [
+    [t("footer.about"), "#/about"],
+    [t("footer.safety"), "#/safety"],
+    [t("footer.contact"), "#/contact"],
+    [t("footer.terms"), "#/terms"],
+    [t("footer.privacy"), "#/privacy"],
+  ]) {
+    barLinks.append(link(label, href, "landing-footer-link"));
+  }
   const locNote = document.createElement("p");
   locNote.textContent = `${province}, Philippines`;
-  footerBar.append(copyNote, locNote);
+  footerBar.append(copyNote, barLinks, locNote);
 
   footerInner.append(footerGrid, footerBar);
   footer.append(footerInner);
@@ -803,12 +842,32 @@ function readFields(fields) {
   return Object.fromEntries(Object.entries(fields).map(([key, control]) => [key, control.value]));
 }
 
-export function renderAuth({ role }, { state, navigate, signal }, mode) {
+export function renderAuth({ role }, { state, navigate, signal, query }, mode) {
   const signUp = mode === "signup";
-  const label = roles.find(item => item.id === role).title;
-  const { view, card } = accessPage(signUp ? "Create " + label.toLowerCase() + " account" : label + " sign-in", {
-    text: "Back to role selection", href: "#/",
-  });
+  const isAdmin = role === "admin";
+  const label = isAdmin ? "Reviewer" : roles.find(item => item.id === role).title;
+  const { view, card } = accessPage(
+    isAdmin ? "Reviewer sign-in" : (signUp ? "Create " + label.toLowerCase() + " account" : label + " sign-in"),
+    { text: "Back to role selection", href: "#/" },
+    "auth-card",
+  );
+
+  if (query?.get("reset") === "1") {
+    const notice = element("p", "status-notice", "Your password has been reset. Log in with your new password.");
+    notice.setAttribute("role", "status");
+    card.append(notice);
+  }
+  if (isAdmin) {
+    card.append(element("p", "supporting-text", "Sign in to review pending member ID verifications. Demo reviewer: admin@helpero.com / password123."));
+  } else if (signUp) {
+    const otherTitle = role === "worker" ? "Client" : "Worker";
+    card.append(element("p", "supporting-text", `Already have a ${otherTitle} account? Use the same email and password to add the ${label} role.`));
+  } else {
+    card.append(element("p", "supporting-text", role === "worker"
+      ? "Manage booking requests, task applications, and client messages."
+      : "Book verified local helpers, post tasks, and track active jobs."));
+  }
+
   const form = buildForm(card);
   const fields = {};
   if (signUp) fields.name = field(form, "name", "Full name", {
@@ -823,26 +882,174 @@ export function renderAuth({ role }, { state, navigate, signal }, mode) {
   fields.password = field(form, "password", "Password", {
     type: "password", autocomplete: signUp ? "new-password" : "current-password", required: true,
   });
+  if (!signUp) {
+    const pwField = fields.password.closest(".field");
+    const pwLabel = pwField?.querySelector(".field-label");
+    if (pwField && pwLabel) {
+      const labelRow = element("div", "field-label-row");
+      labelRow.append(pwLabel, link("Forgot password?", "#/forgot-password/" + role, "field-inline-link"));
+      pwField.prepend(labelRow);
+    }
+  }
   if (signUp) fields.confirmation = field(form, "confirmation", "Confirm password", {
     type: "password", autocomplete: "new-password", required: true,
   });
-  const rules = signUp ? signupRules(state.users) : loginRules;
+
+  let recoveryBox = null;
+  function clearRecoveryBox() {
+    if (recoveryBox) {
+      recoveryBox.remove();
+      recoveryBox = null;
+    }
+  }
+  function showRecoveryBox(...nodes) {
+    clearRecoveryBox();
+    recoveryBox = element("div", "auth-recovery-box");
+    recoveryBox.append(...nodes);
+    form.after(recoveryBox);
+  }
+
+  const rules = signUp ? signupRules(state.users, { targetRole: role }) : loginRules;
 
   wireForm(form, fields, () => readFields(fields), rules,
     button(signUp ? "Create account" : "Log in", "action", "submit"),
     async values => {
-      const next = await (signUp ? signup(role, values, signal) : login(role, values, signal));
-      if (!signal.aborted) navigate(next);
+      clearRecoveryBox();
+      try {
+        const next = await (signUp ? signup(role, values, signal) : login(role, values, signal));
+        if (!signal.aborted) navigate(next);
+      } catch (error) {
+        if (error instanceof InputError && error.code === "ACCOUNT_DEACTIVATED") {
+          const reactivateBtn = button("Reactivate account & sign in", "action");
+          const reactivateErr = errorLine();
+          reactivateBtn.addEventListener("click", async () => {
+            reactivateBtn.disabled = true;
+            try {
+              const next = await login(role, values, signal, { reactivate: true, addRoleIfMissing: !isAdmin });
+              if (!signal.aborted) navigate(next);
+            } catch (e) {
+              reactivateErr.textContent = e instanceof InputError ? e.message : "Could not reactivate. Try again.";
+              reactivateBtn.disabled = false;
+            }
+          });
+          showRecoveryBox(
+            element("p", "supporting-text", "Your account was deactivated. Reactivate it to restore full access."),
+            reactivateBtn,
+            reactivateErr,
+          );
+          throw error;
+        }
+        if (error instanceof InputError && error.code === "ROLE_NOT_ENABLED") {
+          const otherRole = role === "worker" ? "client" : "worker";
+          const addBtn = button(`Add ${label} role & continue`, "action");
+          const addErr = errorLine();
+          addBtn.addEventListener("click", async () => {
+            addBtn.disabled = true;
+            try {
+              const next = await login(role, values, signal, { addRoleIfMissing: true });
+              if (!signal.aborted) navigate(next);
+            } catch (e) {
+              addErr.textContent = e instanceof InputError ? e.message : "Could not add role. Try again.";
+              addBtn.disabled = false;
+            }
+          });
+          showRecoveryBox(
+            element("p", "supporting-text", "You can hold both Client and Worker roles on the same email."),
+            actionsRow(addBtn, link(`Sign in as ${otherRole[0].toUpperCase() + otherRole.slice(1)}`, "#/login/" + otherRole, "secondary-action")),
+            addErr,
+          );
+          throw error;
+        }
+        throw error;
+      }
     });
 
-  card.append(signUp
-    ? link("Already have an account? Log in", "#/login/" + role)
-    : link("Create an account", "#/signup/" + role));
+  const authFooter = element("div", "auth-footer");
+  if (!isAdmin) {
+    const switchPrompt = element("p", "auth-switch");
+    switchPrompt.append(
+      document.createTextNode(signUp ? "Already have an account? " : "New to HELPERO? "),
+      link(signUp ? "Sign in" : "Create an account", (signUp ? "#/login/" : "#/signup/") + role, "auth-switch-link"),
+    );
+    authFooter.append(switchPrompt);
+  }
+
+  const legalLinks = element("nav", "auth-legal-links");
+  legalLinks.setAttribute("aria-label", "Legal");
+  legalLinks.append(
+    link("Terms of Service", "#/terms", "auth-legal-link"),
+    element("span", "auth-legal-sep", "·"),
+    link("Privacy Policy", "#/privacy", "auth-legal-link"),
+  );
+  authFooter.append(legalLinks);
+  card.append(authFooter);
+  return view;
+}
+
+export function renderForgotPassword({ role = "client" }, { navigate, signal }) {
+  const loginHref = "#/login/" + role;
+  const { view, card } = accessPage("Reset password", { text: "Back to sign-in", href: loginHref }, "auth-card");
+
+  const intro = element("p", "supporting-text", "Enter the email address on your account to receive a 6-digit password reset code.");
+  const stepOneForm = buildForm(card);
+  card.insertBefore(intro, stepOneForm);
+
+  const emailField = field(stepOneForm, "email", "Account email", {
+    type: "email", autocomplete: "email", placeholder: "you@example.com", required: true,
+  });
+
+  const codeNotice = element("div", "status-notice reset-code-box");
+  codeNotice.setAttribute("role", "status");
+  codeNotice.hidden = true;
+
+  const stepTwoWrap = element("div", "reset-step-two");
+  stepTwoWrap.hidden = true;
+  const stepTwoForm = element("form", "access-form");
+  stepTwoForm.noValidate = true;
+  const resetFields = {
+    code: field(stepTwoForm, "code", "6-digit reset code", {
+      inputMode: "numeric", autocomplete: "one-time-code", placeholder: "123456", maxLength: 6, required: true,
+    }),
+    password: field(stepTwoForm, "password", "New password", {
+      type: "password", autocomplete: "new-password", required: true,
+    }),
+    confirmation: field(stepTwoForm, "confirmation", "Confirm new password", {
+      type: "password", autocomplete: "new-password", required: true,
+    }),
+  };
+
+  let targetEmail = "";
+
+  wireForm(stepOneForm, { email: emailField }, () => ({ email: emailField.value }), forgotPasswordRules,
+    button("Send reset code", "action", "submit"),
+    values => {
+      const issued = requestPasswordReset(values);
+      targetEmail = issued.email;
+      codeNotice.hidden = false;
+      codeNotice.replaceChildren(
+        element("strong", "", `Reset code sent to ${issued.email}`),
+        element("p", "", `Demo verification code: ${issued.code}`),
+        element("p", "supporting-text", `Valid until ${formatSchedule(issued.expiresAt)} (15 minutes).`),
+      );
+      stepTwoWrap.hidden = false;
+      resetFields.code.focus();
+    }, { sequential: false });
+
+  wireForm(stepTwoForm, resetFields, () => readFields(resetFields), resetPasswordRules,
+    button("Update password", "action", "submit"),
+    async values => {
+      await resetPassword(targetEmail, values, signal);
+      if (!signal.aborted) navigate(loginHref + "?reset=1", true);
+    }, { sequential: false });
+
+  stepTwoWrap.append(stepTwoForm);
+  card.append(codeNotice, stepTwoWrap);
   return view;
 }
 
 function renderWorkerProfile(user, navigate) {
   const { view, card } = accessPage("Set up worker profile", null, "setup-card");
+  card.append(element("p", "supporting-text", "Complete your skills, service location, rate, and availability so clients know what you offer."));
   const form = buildForm(card);
   const skills = element("fieldset", "skills");
   skills.id = "skills";
@@ -855,31 +1062,43 @@ function renderWorkerProfile(user, navigate) {
     input.type = "checkbox";
     input.name = "skill";
     input.value = category.id;
+    input.checked = user.skillIds?.includes(category.id);
     label.append(input, document.createTextNode(category.label));
     choices.append(label);
   }
   skills.append(choices, errorLine("skills-error"));
   form.append(skills);
-  const fixedProvince = field(form, "province", "Province", { value: province, readOnly: true });
-  fixedProvince.tabIndex = -1;
-  const municipality = field(form, "municipality", "Municipality / City", { choices: municipalities, required: true });
-  const barangay = field(form, "barangay", "Barangay", { choices: [], required: true });
-  const street = field(form, "street", "House no. / street", { autocomplete: "address-line1", required: true });
-  municipality.addEventListener("change", () => {
-    setOptions(barangay, barangaysByMunicipality[municipality.value] ?? [], "Select barangay");
-    street.value = "";
-  });
-  barangay.addEventListener("change", () => { street.value = ""; });
 
-  const fields = { skills, municipality, barangay, street };
+  const about = field(form, "about", "About me (optional)", {
+    multiline: true,
+    rows: 3,
+    placeholder: "Share your experience, tools you bring, and the types of jobs you handle best.",
+    value: user.about ?? "",
+  });
+
+  const workerFields = buildWorkerDetailFields(form, user);
+  const { _readCertifications, ...workerControls } = workerFields;
+  const portfolioEditor = stagedPortfolioEditor(form);
+
+  const fields = { skills, about, ...workerControls };
   const readValues = () => ({
-    ...readFields({ municipality, barangay, street }),
     skills: Array.from(skills.querySelectorAll("input:checked"), input => input.value),
+    about: about.value,
+    ...readWorkerDetailFields(workerFields),
   });
-  wireForm(form, fields, readValues, profileRules, button("Next", "action", "submit"), values => {
-    saveWorkerSetup(user.id, values);
-    navigate("#/setup");
-  });
+
+  wireForm(form, fields, readValues, profileRules, button("Save & continue", "action", "submit"), async values => {
+    const stagedPortfolio = portfolioEditor.getItems();
+    if (stagedPortfolio.length) {
+      await withImages(stagedPortfolio.map(item => item.file), refs => {
+        const entries = stagedPortfolio.map((item, idx) => ({ title: item.title, imageRef: refs[idx] }));
+        saveWorkerSetup(user.id, values, entries);
+      });
+    } else {
+      saveWorkerSetup(user.id, values, []);
+    }
+    navigate(user.termsAccepted ? "#/home" : "#/setup");
+  }, { sequential: false });
   return view;
 }
 
@@ -889,14 +1108,18 @@ function showTerms(user, selection, navigate) {
     element("p", "supporting-text", "Review the community rules and privacy policy before continuing."),
     element("ul", "terms-list"),
   );
-  const rules = [
-    "Provide accurate booking details and respect agreed schedules and locations.",
-    "Respect others’ privacy. Use sample contact details for the coursework demo.",
-    "Use sample images for ID verification. HELPERO records the demo submission status in this browser tab.",
-    "Cancel promptly when plans change so the other party can adjust.",
-    "Treat people with respect. Fraud, harassment, discrimination and unsafe practices are prohibited.",
-  ];
-  body.querySelector("ul").append(...rules.map(rule => element("li", "", rule)));
+  body.querySelector("ul").append(...setupAgreementSummary.map(rule => element("li", "", rule)));
+
+  const fullLinks = element("p", "supporting-text");
+  const termsLink = link("Terms of Service", "#/terms");
+  termsLink.target = "_blank";
+  termsLink.rel = "noopener";
+  const privacyLink = link("Privacy Policy", "#/privacy");
+  privacyLink.target = "_blank";
+  privacyLink.rel = "noopener";
+  fullLinks.append("Read the full ", termsLink, " and ", privacyLink, ".");
+  body.append(fullLinks);
+
   const consent = element("label", "consent");
   const acknowledgement = element("input");
   acknowledgement.type = "checkbox";
@@ -910,8 +1133,14 @@ function showTerms(user, selection, navigate) {
     cancelText: "Decline",
     confirmText: "Agree & Continue",
     acknowledgement,
-    onConfirm: accepted => {
-      agreeToTerms(user.id, { ...selection, accepted });
+    onConfirm: async accepted => {
+      if (!selection.skipped) {
+        const { front, back, selfie } = selection.id;
+        await withImages([front, back, selfie], refs =>
+          agreeToTerms(user.id, { ...selection, accepted, imageRefs: refs }));
+      } else {
+        agreeToTerms(user.id, { ...selection, accepted });
+      }
       return () => navigate("#/setup");
     },
   });
@@ -919,7 +1148,7 @@ function showTerms(user, selection, navigate) {
 
 function renderIdSetup(user, navigate) {
   const { view, card } = accessPage("ID verification");
-  card.append(element("p", "supporting-text", "For this demo, select three sample images or skip this step."));
+  card.append(element("p", "supporting-text", "Upload a government ID and selfie for reviewer approval, or skip for now. Verification is required before booking workers, posting tasks, applying, or accepting jobs."));
   const form = buildForm(card);
   const fields = {
     idType: field(form, "idType", "ID type", { choices: idTypes, required: true }),
@@ -954,8 +1183,8 @@ export function renderSetup(_params, { user, navigate, onLogout }) {
     const complete = accessPage("You're all set!");
     const pending = user.verificationStatus === "Pending verification";
     complete.card.append(element("p", "supporting-text", pending
-      ? "Your account is ready. ID verification is pending."
-      : "Your " + user.role + " account is ready. You can go to your dashboard."));
+      ? "Your account is ready and your ID verification is pending reviewer approval. Verified features will unlock as soon as a reviewer approves your ID."
+      : "Your " + user.role + " account is ready. Remember to verify your ID from Profile to unlock booking, posting tasks, and accepting jobs."));
     const dashboard = button("Go to my dashboard");
     const error = errorLine();
     dashboard.addEventListener("click", () => {
