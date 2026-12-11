@@ -4,7 +4,8 @@ import { initializeMedia } from "./media.js";
 import { createCredential, logout } from "./domain.js";
 import { makeSeed } from "./data/seed.js";
 import { getLanguage, t } from "./i18n.js";
-import { actionsRow, button, element, link, pageHeading } from "./ui.js";
+import { button, element, link } from "./ui.js";
+import { createAssistantWorkspace } from "./views/assistant-workspace.js";
 import { renderAuth, renderForgotPassword, renderRoleSelection, renderSetup } from "./views/access.js";
 import { renderDashboard } from "./views/dashboard.js";
 import { renderDirectory, renderWorkerProfile } from "./views/directory.js";
@@ -30,17 +31,10 @@ function renderAssistantSkeleton() {
   return wrap;
 }
 
-function renderAssistant(_params, { user, signal, navigate }) {
-  const page = pageHeading(t("assistant.title"), { text: t("common.backDash"), href: "#/home" });
-  page.classList.add("assistant-page");
-
+function renderLocalHelp({ user, signal, navigate }) {
   const skeleton = renderAssistantSkeleton();
-  const shortcuts = actionsRow(
-    link("View bookings", "#/bookings", "secondary-action"),
-    link("Read the FAQ", "#/faq", "secondary-action"),
-    link(t("footer.contact"), "#/contact", "secondary-action"),
-  );
-  page.append(skeleton, shortcuts);
+  const host = element("div", "assistant-page");
+  host.append(skeleton);
 
   import("./views/assistant.js").then(({ assistantPreview }) => {
     if (!signal.aborted) skeleton.replaceWith(assistantPreview(user, signal));
@@ -52,12 +46,14 @@ function renderAssistant(_params, { user, signal, navigate }) {
     errCard.append(
       element("p", "", "Ask HELPERO could not load right now."),
       element("p", "supporting-text", "Check your connection and try again, or use Bookings, FAQ, or Contact support below."),
-      actionsRow(retry, link(t("footer.contact"), "#/contact", "secondary-action")),
+      retry, link(t("footer.contact"), "#/contact", "secondary-action"),
     );
     skeleton.replaceWith(errCard);
   });
-  return page;
+  return host;
 }
+
+const localAssistant = createAssistantWorkspace({ renderHelp: renderLocalHelp });
 
 function mountConnectivityBanner() {
   const banner = document.querySelector("#connectivity-banner");
@@ -108,7 +104,7 @@ const routes = [
   { path: ["setup"], access: "setup", render: renderSetup },
   { path: ["admin", "verifications"], access: "admin", render: renderAdminVerifications },
   { path: ["home"], access: "member", render: renderDashboard },
-  { path: ["post"], access: "member", role: "client", render: renderPostTask },
+  { path: ["post"], access: "member", role: "client", render: (params, context) => renderPostTask(params, context, localAssistant.bindPost) },
   { path: ["tasks"], access: "member", role: "worker", render: renderTaskBoard },
   { path: ["task", ":taskId"], access: "member", render: renderTask },
   { path: ["workers"], access: "member", role: "client", render: (_params, context) => renderDirectory({ categoryId: "all" }, context) },
@@ -118,7 +114,7 @@ const routes = [
   { path: ["bookings"], access: "member", render: renderBookings },
   { path: ["booking", ":bookingId"], access: "member", render: renderBookingDetail },
   { path: ["review", ":bookingId"], access: "member", role: "client", render: renderReview },
-  { path: ["assistant"], access: "member", render: renderAssistant },
+  { path: ["assistant"], access: "member", render: localAssistant.page },
   { path: ["messages"], access: "member", render: renderMessages },
   { path: ["chat", ":conversationId"], access: "member", render: renderChat },
   { path: ["notifications"], access: "member", render: renderNotifications },
@@ -132,6 +128,73 @@ document.documentElement.lang = getLanguage() === "fil" ? "tl" : "en";
 mountConnectivityBanner();
 
 const outlet = document.querySelector("#app");
+const requestedMode = new URLSearchParams(location.search).get("firebase");
+const onReleaseSite = location.origin === "https://bobemmanuelbarotag-source.github.io" &&
+  location.pathname.startsWith("/helpero-web/");
+const firebaseMode = requestedMode ?? (onReleaseSite ? "connected" : "demo");
+
+async function bootFirebase(mode) {
+  try {
+    const [{ initializeFirebase }, { createAuthSession }, { firebaseRoutes }, { createProfileRepository }, { createBookingRepository },
+      { renderCloudBookingHelp }, { createDraftGenerator }, { appCheckSiteKey }, { createMessageRepository },
+      { createTaskRepository }, { createReviewRepository }, { createNotificationRepository }] = await Promise.all([
+      import("./firebase/client.js"),
+      import("./firebase/auth.js"),
+      import("./views/firebase-access.js"),
+      import("./firebase/profiles.js"),
+      import("./firebase/bookings.js"),
+      import("./views/firebase-bookings.js"),
+      import("./assistant/gemini.js"),
+      import("./firebase/config.js"),
+      import("./firebase/messages.js"),
+      import("./firebase/tasks.js"),
+      import("./firebase/reviews.js"),
+      import("./firebase/notifications.js"),
+    ]);
+    const firebase = initializeFirebase(mode);
+    const session = createAuthSession(firebase);
+    await session.restore();
+    const profiles = createProfileRepository(firebase.db);
+    const bookings = createBookingRepository(firebase.db);
+    const messages = createMessageRepository(firebase.db);
+    const tasks = createTaskRepository(firebase.db, bookings);
+    const reviews = createReviewRepository(firebase.db);
+    const notifications = createNotificationRepository(firebase.db, { tasks, bookings, profiles, reviews });
+    messages.setIdentity(session.state().users[0]);
+    let generator;
+    const assistant = createAssistantWorkspace({
+      renderHelp: context => renderCloudBookingHelp(bookings, context, tasks, profiles),
+      generateDraft: mode === "connected" ? async (prompt, user) => {
+        generator ??= await createDraftGenerator(firebase.app, firebase.auth, appCheckSiteKey);
+        return generator(prompt, user);
+      } : undefined,
+    });
+    const refresh = startRouter(outlet, firebaseRoutes(routes, session, mode,
+      { profiles, bookings, assistant, messages, tasks, reviews, notifications }), session.logout, {
+      read: session.state,
+      beforeRender() {},
+      showShell: false,
+      memberReady: () => true,
+      decorate: assistant.decorate,
+    });
+    session.onChange(() => {
+      messages.setIdentity(session.state().users[0]);
+      refresh();
+    });
+  } catch (error) {
+    const card = element("div", "card message-card");
+    const demo = new URL(location.href);
+    demo.searchParams.set("firebase", "demo");
+    demo.hash = "#/";
+    card.append(
+      element("h1", "", "Firebase preview unavailable"),
+      element("p", "supporting-text", "Check the Firebase configuration and connection, or open the browser demo."),
+      link("Open browser demo", demo.href, "action"),
+    );
+    console.error("Firebase preview could not start:", error);
+    outlet.replaceChildren(card);
+  }
+}
 
 async function boot() {
   try {
@@ -139,7 +202,7 @@ async function boot() {
       initializeStore(() => makeSeed(createCredential)),
       initializeMedia(),
     ]);
-    startRouter(outlet, routes, logout);
+    startRouter(outlet, routes, logout, { decorate: localAssistant.decorate });
   } catch {
     const section = element("section", "access-panel");
     const card = element("div", "card message-card");
@@ -165,4 +228,5 @@ async function boot() {
   }
 }
 
-boot();
+if (firebaseMode === "demo") boot();
+else bootFirebase(firebaseMode);

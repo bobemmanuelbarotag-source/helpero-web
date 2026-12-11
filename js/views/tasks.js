@@ -52,7 +52,8 @@ function applicationStatusPill(status) {
   return element("span", cls, labels[status] ?? status);
 }
 
-export function renderPostTask(_params, { user, query, navigate }) {
+export function renderPostTask(_params, context, bindDraft) {
+  const { user, query, navigate } = context;
   const page = pageHeading(t("tasks.postTitle"), homeLink);
 
   if (!isVerified(user)) {
@@ -83,6 +84,7 @@ export function renderPostTask(_params, { user, query, navigate }) {
   form.append(topRow);
 
   const service = serviceFields(form, { savedAddresses: user.savedAddresses ?? [] });
+  bindDraft?.(form, category, service.description, context);
 
   const photos = field(form, "photos", "Task photos (optional, up to 4)", {
     type: "file", multiple: true, accept: "image/*",

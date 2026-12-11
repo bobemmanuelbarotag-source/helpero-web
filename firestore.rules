@@ -1,0 +1,610 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function accountPath(uid) {
+      return /databases/$(database)/documents/accounts/$(uid);
+    }
+    function isMember() {
+      return request.auth != null && exists(accountPath(request.auth.uid));
+    }
+    function hasRole(uid, role) {
+      return role in get(accountPath(uid)).data.roles;
+    }
+    function contactPath(uid) {
+      return /databases/$(database)/documents/accounts/$(uid)/private/contact;
+    }
+    function claimPath(phone) {
+      return /databases/$(database)/documents/phoneClaims/$(phone);
+    }
+    function isMunicipality(name) {
+      return name in ['Basud', 'Capalonga', 'Daet', 'Jose Panganiban', 'Labo',
+        'Mercedes', 'Paracale', 'San Lorenzo Ruiz', 'San Vicente', 'Santa Elena', 'Talisay', 'Vinzons'];
+    }
+    function validProfile(data) {
+      return data.keys().hasAll(['displayName', 'about', 'municipality', 'skillIds', 'available', 'directoryApproved'])
+        && data.keys().hasOnly(['displayName', 'about', 'municipality', 'skillIds', 'available', 'directoryApproved'])
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.about is string && data.about.size() <= 300
+        && (data.municipality == '' || isMunicipality(data.municipality))
+        && data.skillIds is list && data.skillIds.size() <= 15 && data.skillIds.size() == data.skillIds.toSet().size()
+        && data.skillIds.hasOnly(['house-cleaning', 'electrical-repair', 'plumbing', 'baby-sitting',
+          'pet-sitting', 'carpentry', 'handyman', 'appliance-repair', 'vehicle-repair', 'gadget-repair',
+          'housekeeping', 'delivery', 'gardening', 'welding', 'pest-control'])
+        && data.available is bool && data.directoryApproved is bool
+        && (!data.available || (data.municipality != '' && data.skillIds.size() > 0));
+    }
+    function validContact(data) {
+      return data.keys().hasAll(['phone', 'municipality', 'barangay', 'street'])
+        && data.keys().hasOnly(['phone', 'municipality', 'barangay', 'street'])
+        && data.phone is string && (data.phone == '' || data.phone.matches('^\\+639[0-9]{9}$'))
+        && data.barangay is string && data.street is string
+        && ((data.municipality == '' && data.barangay == '' && data.street == '')
+          || (isMunicipality(data.municipality) && data.barangay.size() >= 1 && data.barangay.size() <= 80
+            && data.street.size() >= 3 && data.street.size() <= 150));
+    }
+    function ownsNewPhone(data, uid) {
+      return data.phone == '' || getAfter(claimPath(data.phone)).data.uid == uid;
+    }
+    match /accounts/{uid} {
+      allow get: if isOwner(uid);
+      match /private/contact {
+        allow get: if isOwner(uid) && isMember();
+        allow create: if isOwner(uid) && isMember() && validContact(request.resource.data)
+          && ownsNewPhone(request.resource.data, uid);
+        allow update: if isOwner(uid) && isMember() && validContact(request.resource.data)
+          && ownsNewPhone(request.resource.data, uid)
+          && (resource.data.phone == '' || resource.data.phone == request.resource.data.phone
+            || !existsAfter(claimPath(resource.data.phone)));
+      }
+    }
+    match /phoneClaims/{phone} {
+      allow create: if isMember() && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid && phone.matches('^\\+639[0-9]{9}$')
+        && getAfter(contactPath(request.auth.uid)).data.phone == phone;
+      allow delete: if isMember() && resource.data.uid == request.auth.uid
+        && getAfter(contactPath(request.auth.uid)).data.phone != phone;
+    }
+    match /profiles/{uid} {
+      allow get: if isMember();
+      allow list: if isMember() && hasRole(request.auth.uid, 'client') && request.query.limit <= 25
+        && resource.data.directoryApproved == true && resource.data.available == true;
+      allow create: if isOwner(uid) && isMember() && validProfile(request.resource.data)
+        && request.resource.data.directoryApproved == false
+        && (hasRole(uid, 'worker') || (request.resource.data.skillIds.size() == 0 && !request.resource.data.available));
+      allow update: if isOwner(uid) && isMember() && validProfile(request.resource.data)
+        && request.resource.data.directoryApproved == resource.data.directoryApproved
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['skillIds', 'available']) || hasRole(uid, 'worker'));
+    }
+    match /avatars/{uid} {
+      allow get: if isMember();
+      allow create, update: if isOwner(uid) && isMember()
+        && request.resource.data.keys().hasOnly(['image', 'mime', 'revision'])
+        && request.resource.data.keys().hasAll(['image', 'mime', 'revision'])
+        && request.resource.data.mime == 'image/jpeg'
+        && request.resource.data.revision == request.time
+        && request.resource.data.image is bytes && request.resource.data.image.size() >= 4
+        && request.resource.data.image.size() <= 163840
+        && request.resource.data.image.toBase64().matches('^_9j_.*$');
+      allow delete: if isOwner(uid) && isMember();
+    }
+    function validBookingAddress(data) {
+      let barangays = {
+        "Basud": ["Angas","Bactas","Binatagan","Caayunan","Guinatungan","Hinampacan","Langa","Laniton","Lidong","Mampili","Mandazo","Mangcamagong","Manmuntay","Mantugawe","Matnog","Mocong","Oliva","Pagsangahan","Pinagwarasan","Plaridel","Poblacion 1","Poblacion 2","San Felipe","San Jose","San Pascual","Taba-taba","Tacad","Taisan","Tuaca"],
+        "Capalonga": ["Alayao","Binawangan","Calabaca","Camagsaan","Catabaguangan","Catioan","Del Pilar","Itok","Lucbanan","Mabini","Mactang","Magsaysay","Mataque","Old Camp","Poblacion","San Antonio","San Isidro","San Roque","Tanawan","Ubang","Villa Aurora","Villa Belen"],
+        "Daet": ["Alawihao","Awitan","Bagasbas","Barangay I","Barangay II","Barangay III","Barangay IV","Barangay V","Barangay VI","Barangay VII","Barangay VIII","Bibirao","Borabod","Calasgasan","Camambugan","Cobangbang","Dogongan","Gahonon","Gubat","Lag-on","Magang","Mambalite","Mancruz","Pamorangon","San Isidro"],
+        "Jose Panganiban": ["Bagong Bayan","Calero","Dahican","Dayhagan","Larap","Luklukan Norte","Luklukan Sur","Motherlode","Nakalaya","North Poblacion","Osmeña","Pag-asa","Parang","Plaridel","Salvacion","San Isidro","San Jose","San Martin","San Pedro","San Rafael","Santa Cruz","Santa Elena","Santa Milagrosa","Santa Rosa Norte","Santa Rosa Sur","South Poblacion","Tamisan"],
+        "Labo": ["Anahaw","Anameam","Awitan","Baay","Bagacay","Bagong Silang I","Bagong Silang II","Bagong Silang III","Bakiad","Bautista","Bayabas","Bayan-bayan","Benit","Bulhao","Cabatuhan","Cabusay","Calabasa","Canapawan","Daguit","Dalas","Dumagmang","Exciban","Fundado","Guinacutan","Guisican","Gumamela","Iberica","Kalamunding","Lugui","Mabilo I","Mabilo II","Macogon","Mahawan-hawan","Malangcao-Basud","Malasugui","Malatap","Malaya","Malibago","Maot","Masalong","Matanlang","Napaod","Pag-asa","Pangpang","Pinya","San Antonio","San Francisco","Santa Cruz","Submakin","Talobatib","Tigbinan","Tulay na Lupa"],
+        "Mercedes": ["Apuao","Barangay I","Barangay II","Barangay III","Barangay IV","Barangay V","Barangay VI","Barangay VII","Caringo","Catandunganon","Cayucyucan","Colasi","Del Rosario","Gaboc","Hamoraon","Hinipaan","Lalawigan","Lanot","Mambungalon","Manguisoc","Masalongsalong","Matoogtoog","Pambuhan","Quinapaguian","San Roque","Tarum"],
+        "Paracale": ["Awitan","Bagumbayan","Bakal","Batobalani","Calaburnay","Capacuan","Casalugan","Dagang","Dalnac","Dancalan","Gumaus","Labnig","Macolabo Island","Malacbang","Malaguit","Mampungo","Mangkasay","Maybato","Palanas","Pinagbirayan Malaki","Pinagbirayan Munti","Poblacion Norte","Poblacion Sur","Tabas","Talusan","Tawig","Tugos"],
+        "San Lorenzo Ruiz": ["Daculang Bolo","Dagotdotan","Langga","Laniton","Maisog","Mampurog","Manlimonsito","Matacong","Salvacion","San Antonio","San Isidro","San Ramon"],
+        "San Vicente": ["Asdum","Cabanbanan","Calabagas","Fabrica","Iraya Sur","Man-ogob","Poblacion District I","Poblacion District II","San Jose"],
+        "Santa Elena": ["Basiad","Bulala","Don Tomas","Guitol","Kabuluan","Kagtalaba","Maulawin","Patag Ibaba","Patag Iraya","Plaridel","Polungguitguit","Rizal","Salvacion","San Lorenzo","San Pedro","San Vicente","Santa Elena","Tabugon","Villa San Isidro"],
+        "Talisay": ["Binanuaan","Caawigan","Cahabaan","Calintaan","Del Carmen","Gabon","Itomang","Poblacion","San Francisco","San Isidro","San Jose","San Nicolas","Santa Cruz","Santa Elena","Santo Niño"],
+        "Vinzons": ["Aguit-it","Banocboc","Barangay I","Barangay II","Barangay III","Cagbalogo","Calangcawan Norte","Calangcawan Sur","Guinacutan","Mangcawayan","Mangcayo","Manlucugan","Matango","Napilihan","Pinagtigasan","Sabang","Santo Domingo","Singi","Sula"]
+      };
+      return isMunicipality(data.municipality) && data.barangay in barangays[data.municipality]
+        && data.street is string && data.street.size() >= 3 && data.street.size() <= 150;
+    }
+    function bookingPath(id) {
+      return /databases/$(database)/documents/bookings/$(id);
+    }
+    function workerPath(uid) {
+      return /databases/$(database)/documents/profiles/$(uid);
+    }
+    function belongs(booking) {
+      return booking.clientId == request.auth.uid || booking.workerId == request.auth.uid;
+    }
+    function clientActor(booking) {
+      return isOwner(booking.clientId) && hasRole(booking.clientId, 'client');
+    }
+    function workerActor(booking) {
+      return isOwner(booking.workerId) && hasRole(booking.workerId, 'worker');
+    }
+    function verifiedWorker(booking) {
+      return get(workerPath(booking.workerId)).data.directoryApproved == true;
+    }
+    function bookingBlocks(booking) {
+      return booking.status in ['Pending Confirmation', 'Confirmed', 'On the way', 'Arrived', 'In progress'];
+    }
+    function isNegotiable(booking) {
+      return booking.status in ['Pending Confirmation', 'Confirmed'];
+    }
+    function slot(id, booking) {
+      return { 'id': id, 'start': booking.start, 'end': booking.end };
+    }
+    function dayKey(time) {
+      return string(int((time + 28800000) / 86400000));
+    }
+    function dayContains(booking, date) {
+      return bookingBlocks(booking) && (dayKey(booking.start) == date || dayKey(booking.end - 1) == date);
+    }
+    function dayPath(worker, date) {
+      return /databases/$(database)/documents/workerAvailability/$(worker)/days/$(date);
+    }
+    function hasSlotAfter(id, booking, date) {
+      return getAfter(dayPath(booking.workerId, date)).data.entries.hasAny([slot(id, booking)]);
+    }
+    function availableAfter(id, booking) {
+      return !bookingBlocks(booking) || (hasSlotAfter(id, booking, dayKey(booking.start))
+        && (dayKey(booking.end - 1) == dayKey(booking.start) || hasSlotAfter(id, booking, dayKey(booking.end - 1))));
+    }
+    function clearOldSlot(id, previous, next, date) {
+      return (dayContains(next, date) && next.start == previous.start && next.end == previous.end)
+        || !hasSlotAfter(id, previous, date);
+    }
+    function availabilityUpdated(id, previous, next) {
+      return (bookingBlocks(previous) == bookingBlocks(next) && previous.start == next.start && previous.end == next.end)
+        || (availableAfter(id, next) && (!bookingBlocks(previous)
+          || (clearOldSlot(id, previous, next, dayKey(previous.start))
+            && (dayKey(previous.end - 1) == dayKey(previous.start)
+              || clearOldSlot(id, previous, next, dayKey(previous.end - 1))))));
+    }
+    function inPosition(entries, pos, item) {
+      return pos is int && pos >= 0 && pos < entries.size() && entries[pos] == item
+        && (pos == 0 || entries[pos - 1].end <= item.start)
+        && (pos == entries.size() - 1 || item.end <= entries[pos + 1].start);
+    }
+    function validDayWrite(worker, date, before, next) {
+      let id = next.bookingId;
+      let booking = getAfter(bookingPath(id)).data;
+      let previous = exists(bookingPath(id)) ? get(bookingPath(id)).data : null;
+      let remove = previous != null && dayContains(previous, date) ? [slot(id, previous)] : [];
+      let add = dayContains(booking, date) ? [slot(id, booking)] : [];
+      return next.keys().hasOnly(['entries', 'bookingId', 'position'])
+        && next.entries is list && next.entries.size() <= 25
+        && booking.workerId == worker && booking.updatedAt == request.time && belongs(booking)
+        && (remove.size() == 1 || add.size() == 1)
+        && next.entries.size() == before.size() - remove.size() + add.size()
+        && next.entries.removeAll(add) == before.removeAll(remove)
+        && (add.size() == 1 ? inPosition(next.entries, next.position, add[0]) : next.position == -1);
+    }
+    match /workerAvailability/{worker}/days/{date} {
+      allow get: if isMember();
+      allow create: if isMember() && validDayWrite(worker, date, [], request.resource.data);
+      allow update: if isMember() && validDayWrite(worker, date, resource.data.entries, request.resource.data);
+    }
+    function validTerms(data) {
+      return data.start is int && data.end is int && data.start % 60000 == 0
+        && data.start > request.time.toMillis()
+        && data.end - data.start >= 3600000 && data.end - data.start <= 43200000
+        && (data.end - data.start) % 1800000 == 0
+        && data.rateCents is int && data.rateCents >= 5000 && data.rateCents <= 10000000;
+    }
+    function validDescription(data) {
+      return data.description is string && data.description.size() >= 10 && data.description.size() <= 1000;
+    }
+    function changedOnly(previous, next, fields) {
+      return next.diff(previous).affectedKeys().hasOnly(fields.concat(['updatedAt', 'action', 'history']));
+    }
+    function validEvent(data, history) {
+      let event = data.history[data.history.size() - 1];
+      return data.updatedAt == request.time && event.keys().hasOnly(['action', 'status', 'by', 'at'])
+        && event.action == data.action && event.status == data.status && event.by == request.auth.uid && event.at is int
+        && event.at >= request.time.toMillis() - 120000 && event.at <= request.time.toMillis() + 120000
+        && data.history == history.concat([event]);
+    }
+    function validCreate(id, data) {
+      let worker = get(workerPath(data.workerId)).data;
+      return data.keys().hasOnly(['clientId', 'workerId', 'categoryId', 'description', 'municipality', 'barangay',
+          'street', 'start', 'end', 'rateCents', 'paymentMethod', 'status', 'paymentStatus', 'createdAt',
+          'updatedAt', 'termsAt', 'finishedAt', 'offer', 'issue', 'paymentReference', 'action', 'history'])
+        && clientActor(data) && get(accountPath(data.clientId)).data.bookingVerified == true
+        && data.clientId != data.workerId && hasRole(data.workerId, 'worker')
+        && worker.directoryApproved == true && worker.available == true && data.categoryId in worker.skillIds
+        && validTerms(data) && validDescription(data) && validBookingAddress(data)
+        && data.paymentMethod in ['Cash', 'GCash', 'Bank transfer']
+        && data.status == 'Pending Confirmation' && data.paymentStatus == 'Unpaid'
+        && data.paymentReference == '' && data.offer == null && data.issue == null && data.finishedAt == null
+        && data.createdAt == request.time && data.termsAt == request.time && data.action == 'request'
+        && validEvent(data, []) && availableAfter(id, data);
+    }
+    function isExpired(data) {
+      return (data.status == 'Pending Confirmation' && (request.time.toMillis() >= data.start
+        || request.time.toMillis() >= data.termsAt.toMillis() + 172800000))
+        || (data.status == 'Confirmed' && request.time.toMillis() >= data.end + 7200000);
+    }
+    function autoCompletes(data) {
+      return data.status == 'Awaiting Confirmation' && request.time.toMillis() >= data.finishedAt.toMillis() + 259200000;
+    }
+    function validIssue(issue, min, max) {
+      return issue.keys().hasOnly(['category', 'details']) && issue.category is string
+        && issue.details is string && issue.details.size() >= min && issue.details.size() <= max;
+    }
+    function allowedStatus(previous, next) {
+      let from = previous.status;
+      let to = next.status;
+      return (to == 'Cancelled' && ((clientActor(previous)
+        && from in ['Pending Confirmation', 'Confirmed', 'On the way', 'Arrived', 'In progress'])
+        || (workerActor(previous) && from in ['Confirmed', 'On the way', 'Arrived', 'In progress'])))
+        || (clientActor(previous) && from == 'Awaiting Confirmation' && to == 'Completed')
+        || (workerActor(previous) && ((from == 'Pending Confirmation' && (to == 'Declined' || (to == 'Confirmed' && verifiedWorker(previous))))
+          || (from == 'Confirmed' && to == 'On the way')
+          || (from == 'On the way' && to == 'Arrived')
+          || (from in ['Confirmed', 'Arrived'] && to == 'In progress' && verifiedWorker(previous))
+          || (from == 'In progress' && to == 'Awaiting Confirmation')));
+    }
+    function statusWrite(previous, next) {
+      return allowedStatus(previous, next) && (
+        (next.status in ['Cancelled', 'Declined'] && changedOnly(previous, next, ['status', 'paymentStatus', 'offer', 'issue'])
+          && next.offer == null && next.paymentStatus == 'Void' && validIssue(next.issue, next.issue.category == 'Other' ? 5 : 0, 240)
+          && next.issue.category in ["Schedule conflict","Price / rate mismatch","Found another option","Outside service area","Emergency / personal reason","Incorrect booking details","Other"])
+        || (next.status == 'Awaiting Confirmation' && changedOnly(previous, next, ['status', 'paymentStatus', 'finishedAt'])
+          && next.paymentStatus == 'Pending payment' && next.finishedAt == request.time)
+        || (next.status == 'Confirmed' && changedOnly(previous, next, ['status', 'offer']) && next.offer == null)
+        || (!(next.status in ['Cancelled', 'Declined', 'Awaiting Confirmation', 'Confirmed']) && changedOnly(previous, next, ['status']))
+      );
+    }
+    function negotiationWrite(previous, next) {
+      let offer = previous.offer;
+      let different = next.start != previous.start || next.end != previous.end || next.rateCents != previous.rateCents;
+      return isNegotiable(previous) && (
+        (next.action == 'reschedule' && clientActor(previous) && validTerms(next) && validDescription(next)
+          && changedOnly(previous, next, ['description', 'start', 'end', 'rateCents', 'termsAt', 'status', 'offer'])
+          && next.status == (different ? 'Pending Confirmation' : previous.status) && next.offer == null && next.termsAt == request.time)
+        || (next.action == 'offer' && changedOnly(previous, next, ['offer']) && validTerms(next.offer)
+          && next.offer.keys().hasOnly(['start', 'end', 'rateCents', 'by', 'note']) && next.offer.by == request.auth.uid
+          && next.offer.note is string && next.offer.note.size() <= 200)
+        || (offer != null && (next.action == 'accept-offer' && offer.by != request.auth.uid
+          && (!workerActor(previous) || verifiedWorker(previous))
+          && validTerms(next) && next.start == offer.start && next.end == offer.end && next.rateCents == offer.rateCents
+          && next.status == 'Confirmed' && next.offer == null && next.termsAt == request.time
+          && changedOnly(previous, next, ['start', 'end', 'rateCents', 'termsAt', 'status', 'offer'])))
+        || (offer != null && ((next.action == 'decline-offer' && offer.by != request.auth.uid)
+          || (next.action == 'withdraw-offer' && offer.by == request.auth.uid))
+          && next.offer == null && changedOnly(previous, next, ['offer']))
+      );
+    }
+    function otherWrite(previous, next) {
+      return (next.action == 'dispute' && previous.status in ['In progress', 'Awaiting Confirmation', 'Completed']
+          && next.status == 'Disputed' && next.offer == null && validIssue(next.issue, 10, 1000)
+          && next.issue.category in ["Work incomplete or not done","Quality did not match agreement","Late arrival or no-show","Billing or payment disagreement","Property damage or safety concern","Other"] && changedOnly(previous, next, ['status', 'issue', 'offer']))
+        || (next.action == 'payment' && previous.status in ['Awaiting Confirmation', 'Completed']
+          && previous.paymentStatus != 'Paid' && next.paymentStatus == 'Paid' && next.paymentReference is string
+          && next.paymentReference.size() <= 120 && (previous.paymentMethod == 'Cash' || next.paymentReference.size() >= 3)
+          && changedOnly(previous, next, ['paymentStatus', 'paymentReference']));
+    }
+    function validUpdate(id, previous, next) {
+      return (clientActor(previous) || workerActor(previous)) && validEvent(next, previous.history)
+        && availabilityUpdated(id, previous, next)
+        && (isExpired(previous)
+          ? next.action == 'expire' && next.status == 'Expired' && next.paymentStatus == 'Void' && next.offer == null
+            && changedOnly(previous, next, ['status', 'paymentStatus', 'offer'])
+          : (autoCompletes(previous)
+            ? next.action == 'auto-complete' && next.status == 'Completed' && changedOnly(previous, next, ['status'])
+            : ((next.action == 'status' && statusWrite(previous, next))
+              || negotiationWrite(previous, next) || otherWrite(previous, next))));
+    }
+    match /bookings/{id} {
+      allow get: if isMember() && (resource == null || belongs(resource.data));
+      allow list: if isMember() && request.query.limit <= 50 && belongs(resource.data);
+      allow create: if isMember() && id.matches('^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$')
+        && (request.resource.data.action == 'hire'
+          ? validHiredBooking(id, request.resource.data) : validCreate(id, request.resource.data));
+      allow update: if isMember() && validUpdate(id, resource.data, request.resource.data);
+    }
+
+    function taskPath(id) {
+      return /databases/$(database)/documents/tasks/$(id);
+    }
+    function taskAddressPath(id) {
+      return /databases/$(database)/documents/tasks/$(id)/private/address;
+    }
+    function taskHirePath(id) {
+      return /databases/$(database)/documents/tasks/$(id)/private/hire;
+    }
+    function applicationPath(id, workerId) {
+      return /databases/$(database)/documents/taskApplications/$(id + '~' + workerId);
+    }
+    function taskCategories() {
+      return ['house-cleaning', 'electrical-repair', 'plumbing', 'baby-sitting', 'pet-sitting', 'carpentry',
+        'handyman', 'appliance-repair', 'vehicle-repair', 'gadget-repair', 'housekeeping', 'delivery',
+        'gardening', 'welding', 'pest-control'];
+    }
+    function taskSkill(workerId, category) {
+      let profile = get(workerPath(workerId)).data;
+      return profile.directoryApproved == true && (category in profile.skillIds || (category == 'handyman'
+        && profile.skillIds.hasAny(['electrical-repair', 'appliance-repair', 'vehicle-repair', 'gadget-repair'])));
+    }
+    function workerDiscovers(task) {
+      return task.status == 'Open' && hasRole(request.auth.uid, 'worker') && taskSkill(request.auth.uid, task.categoryId);
+    }
+    function validTaskTerms(task) {
+      return validTerms(task) && validDescription(task) && task.categoryId in taskCategories()
+        && task.workersNeeded is int && task.workersNeeded >= 1 && task.workersNeeded <= 10
+        && task.paymentMethod in ['Cash', 'GCash', 'Bank transfer'];
+    }
+    function taskAddressMatches(task, address) {
+      return address.keys().hasOnly(['barangay', 'street'])
+        && validBookingAddress({'municipality': task.municipality, 'barangay': address.barangay, 'street': address.street});
+    }
+    function validNewTask(id, task) {
+      return task.keys().hasOnly(['clientId', 'categoryId', 'description', 'start', 'end', 'rateCents', 'workersNeeded',
+          'paymentMethod', 'municipality', 'status', 'hiredCount', 'cancellation', 'createdAt', 'updatedAt', 'termsUpdatedAt'])
+        && clientActor(task) && get(accountPath(task.clientId)).data.bookingVerified == true
+        && validTaskTerms(task) && task.status == 'Open' && task.hiredCount == 0
+        && task.cancellation == null && task.createdAt == request.time && task.updatedAt == request.time
+        && task.termsUpdatedAt == request.time
+        && taskAddressMatches(task, getAfter(taskAddressPath(id)).data);
+    }
+    function taskStatusFor(task) {
+      return task.hiredCount == task.workersNeeded ? 'Filled' : 'Open';
+    }
+    function validTaskHire(id, before, after) {
+      let hire = getAfter(taskHirePath(id)).data;
+      let path = applicationPath(id, hire.workerId);
+      let application = get(path).data;
+      let hired = getAfter(path).data;
+      let booking = getAfter(bookingPath(hire.bookingId)).data;
+      return hire.keys().hasOnly(['workerId', 'bookingId']) && after.hiredCount is int
+        && after.hiredCount == before.hiredCount + 1
+        && after.hiredCount <= before.workersNeeded && after.status == taskStatusFor(after)
+        && application.status == 'pending' && hired.status == 'hired' && hired.bookingId == hire.bookingId
+        && booking.taskId == id && booking.workerId == hire.workerId && booking.createdAt == request.time
+        && after.diff(before).affectedKeys().hasOnly(['hiredCount', 'status', 'updatedAt']);
+    }
+    function validTaskUpdate(id, before, after) {
+      return clientActor(before) && before.status == 'Open' && after.updatedAt == request.time
+        && (after.hiredCount != before.hiredCount ? validTaskHire(id, before, after)
+          : (after.status == 'Closed' || after.status == 'Cancelled'
+            ? after.diff(before).affectedKeys().hasOnly(['status', 'cancellation', 'updatedAt'])
+              && (after.status == 'Closed' ? after.cancellation == null : validIssue(after.cancellation, 0, 240)
+                && after.cancellation.category in ['Schedule conflict', 'Price / rate mismatch', 'Found another option',
+                  'Outside service area', 'Emergency / personal reason', 'Incorrect booking details', 'Other']
+                && (after.cancellation.category != 'Other' || after.cancellation.details.size() >= 5))
+            : after.diff(before).affectedKeys().hasOnly(['categoryId', 'description', 'start', 'end',
+                'rateCents', 'workersNeeded', 'paymentMethod', 'status', 'updatedAt', 'termsUpdatedAt'])
+              && after.termsUpdatedAt == request.time && validTaskTerms(after) && after.workersNeeded >= after.hiredCount
+              && after.status == taskStatusFor(after)));
+    }
+    match /tasks/{id} {
+      allow get: if isMember() && (resource == null || isOwner(resource.data.clientId) || workerDiscovers(resource.data)
+        || (hasRole(request.auth.uid, 'worker') && exists(applicationPath(id, request.auth.uid))));
+      allow list: if isMember() && request.query.limit <= 50 && (isOwner(resource.data.clientId) || workerDiscovers(resource.data));
+      allow create: if isMember() && validMessageId(id) && validNewTask(id, request.resource.data);
+      allow update: if isMember() && validTaskUpdate(id, resource.data, request.resource.data);
+      match /private/address {
+        allow get: if isMember() && isOwner(get(taskPath(id)).data.clientId);
+        allow create: if isMember() && isOwner(getAfter(taskPath(id)).data.clientId)
+          && getAfter(taskPath(id)).data.createdAt == request.time
+          && taskAddressMatches(getAfter(taskPath(id)).data, request.resource.data);
+      }
+      match /private/hire {
+        allow create, update: if isMember() && clientActor(get(taskPath(id)).data)
+          && getAfter(taskPath(id)).data.hiredCount == get(taskPath(id)).data.hiredCount + 1
+          && getAfter(taskPath(id)).data.updatedAt == request.time;
+      }
+    }
+    function appEvent(data, history, kind) {
+      let last = data.events[data.events.size() - 1];
+      return data.updatedAt == request.time && last.keys().hasOnly(['kind', 'at']) && last.kind == kind
+        && last.at is int && last.at >= request.time.toMillis() - 120000 && last.at <= request.time.toMillis() + 120000
+        && data.events == history.concat([last]);
+    }
+    function validApplication(id, task, data, history) {
+      return data.keys().hasOnly(['taskId', 'clientId', 'workerId', 'status', 'rateCents', 'note', 'reason',
+          'bookingId', 'events', 'updatedAt'])
+        && id == data.taskId + '~' + data.workerId && data.clientId == task.clientId && data.clientId != data.workerId
+        && workerActor(data) && workerDiscovers(task) && task.start > request.time.toMillis() && chatOpen(data)
+        && data.rateCents is int && data.rateCents >= 5000 && data.rateCents <= 10000000
+        && data.note is string && data.note.size() <= 300 && data.reason == '' && data.bookingId == ''
+        && data.status == 'pending' && appEvent(data, history, 'applied');
+    }
+    function validApplicationUpdate(id, before, after) {
+      let task = get(taskPath(before.taskId)).data;
+      let changed = after.diff(before).affectedKeys();
+      return task.status == 'Open' && (before.status == 'withdrawn'
+        ? changed.hasOnly(['status', 'rateCents', 'note', 'events', 'updatedAt'])
+          && validApplication(id, task, after, before.events)
+        : before.status == 'pending' && appEvent(after, before.events, after.status)
+          && (after.status == 'withdrawn' && workerActor(before) && changed.hasOnly(['status', 'events', 'updatedAt'])
+            || after.status == 'rejected' && clientActor(before) && after.reason is string && after.reason.size() <= 200
+              && after.reason.size() >= 1 && changed.hasOnly(['status', 'reason', 'events', 'updatedAt'])
+            || after.status == 'hired' && clientActor(before) && changed.hasOnly(['status', 'bookingId', 'events', 'updatedAt'])
+              && task.hiredCount + 1 == getAfter(taskPath(before.taskId)).data.hiredCount
+              && getAfter(taskHirePath(before.taskId)).data == {'workerId': before.workerId, 'bookingId': after.bookingId}));
+    }
+    match /taskApplications/{id} {
+      allow get: if isMember() && (resource == null || belongs(resource.data));
+      allow list: if isMember() && request.query.limit <= 50 && belongs(resource.data);
+      allow create: if isMember()
+        && validApplication(id, get(taskPath(request.resource.data.taskId)).data, request.resource.data, []);
+      allow update: if isMember() && validApplicationUpdate(id, resource.data, request.resource.data);
+    }
+    function validHiredBooking(id, data) {
+      let task = getAfter(taskPath(data.taskId)).data;
+      let application = getAfter(applicationPath(data.taskId, data.workerId)).data;
+      let address = get(taskAddressPath(data.taskId)).data;
+      return data.keys().hasOnly(['taskId', 'clientId', 'workerId', 'categoryId', 'description', 'municipality', 'barangay',
+          'street', 'start', 'end', 'rateCents', 'paymentMethod', 'status', 'paymentStatus', 'createdAt',
+          'updatedAt', 'termsAt', 'finishedAt', 'offer', 'issue', 'paymentReference', 'action', 'history'])
+        && clientActor(data) && get(accountPath(data.clientId)).data.bookingVerified == true
+        && task.clientId == data.clientId && task.updatedAt == request.time
+        && getAfter(taskHirePath(data.taskId)).data == {'workerId': data.workerId, 'bookingId': id}
+        && application.status == 'hired' && application.bookingId == id && application.updatedAt == request.time
+        && taskSkill(data.workerId, data.categoryId) && chatOpen(data)
+        && data.categoryId == task.categoryId && data.description == task.description
+        && data.municipality == task.municipality && data.barangay == address.barangay && data.street == address.street
+        && data.start == task.start && data.end == task.end && data.paymentMethod == task.paymentMethod
+        && data.rateCents == application.rateCents && validTerms(data)
+        && data.status == 'Confirmed' && data.paymentStatus == 'Unpaid' && data.paymentReference == ''
+        && data.offer == null && data.issue == null && data.finishedAt == null
+        && data.createdAt == request.time && data.termsAt == request.time
+        && validEvent(data, []) && availableAfter(id, data);
+    }
+    function validReview(data) {
+      return data.stars is int && data.stars >= 1 && data.stars <= 5
+        && data.tags is list && data.tags.size() <= 5 && data.tags.size() == data.tags.toSet().size()
+        && data.tags.hasOnly(['On time', 'Friendly', 'Good quality work', 'Clean and organized', 'Reasonable price'])
+        && data.comment is string && data.comment.size() <= 1000 && (data.comment == '' || data.comment.size() >= 5);
+    }
+    function createsReview(id, data) {
+      let booking = get(bookingPath(id)).data;
+      return data.keys().hasOnly(['clientId', 'workerId', 'stars', 'tags', 'comment', 'createdAt', 'updatedAt', 'reply', 'repliedAt'])
+        && clientActor(booking) && booking.status == 'Completed'
+        && data.clientId == booking.clientId && data.workerId == booking.workerId
+        && data.createdAt == request.time && data.updatedAt == request.time && data.reply == '' && data.repliedAt == null
+        && validReview(data);
+    }
+    match /reviews/{id} {
+      allow get: if isMember();
+      allow list: if isMember() && request.query.limit <= 50;
+      allow create: if isMember() && validMessageId(id) && createsReview(id, request.resource.data);
+      allow update: if isMember() && request.resource.data.updatedAt == request.time && (
+        clientActor(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stars', 'tags', 'comment', 'updatedAt'])
+          && validReview(request.resource.data)
+        || workerActor(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'repliedAt', 'updatedAt'])
+          && request.resource.data.reply is string && request.resource.data.reply.size() <= 400
+          && (request.resource.data.reply == '' ? request.resource.data.repliedAt == null
+            : request.resource.data.reply.size() >= 5 && request.resource.data.repliedAt == request.time));
+    }
+    match /notificationReads/{uid}/events/{id} {
+      allow get: if isMember() && isOwner(uid);
+      allow list: if isMember() && isOwner(uid) && request.query.limit <= 200;
+      allow create, update: if isMember() && isOwner(uid) && id.size() <= 250
+        && request.resource.data.keys().hasOnly(['readAt']) && request.resource.data.readAt == request.time;
+    }
+
+    function threadPath(id) {
+      return /databases/$(database)/documents/conversations/$(id);
+    }
+    function chatMessagePath(id, mid) {
+      return /databases/$(database)/documents/conversations/$(id)/messages/$(mid);
+    }
+    function chatBlockPath(owner, other) {
+      return /databases/$(database)/documents/chatBlocks/$(owner)/people/$(other);
+    }
+    function chatOpen(data) {
+      return !existsAfter(chatBlockPath(data.clientId, data.workerId))
+        && !existsAfter(chatBlockPath(data.workerId, data.clientId));
+    }
+    function matchesBooking(data) {
+      let booked = get(bookingPath(data.bookingId)).data;
+      return booked.clientId == data.clientId && booked.workerId == data.workerId && booked.categoryId == data.categoryId;
+    }
+    function canStartDirectChat(data) {
+      let worker = get(workerPath(data.workerId)).data;
+      return clientActor(data) && get(accountPath(data.clientId)).data.bookingVerified == true
+        && hasRole(data.workerId, 'worker') && worker.directoryApproved == true
+        && worker.available == true && data.categoryId in worker.skillIds;
+    }
+    function matchesTaskConversation(data) {
+      let task = get(taskPath(data.taskId)).data;
+      let application = get(applicationPath(data.taskId, data.workerId)).data;
+      return task.clientId == data.clientId && task.categoryId == data.categoryId
+        && application.clientId == data.clientId && application.workerId == data.workerId;
+    }
+    function validThreadCreate(id, data) {
+      return data.keys().hasOnly(['clientId', 'workerId', 'categoryId', 'bookingId', 'taskId', 'createdAt', 'updatedAt',
+          'clientSent', 'workerSent', 'clientRead', 'workerRead', 'clientUnread', 'workerUnread', 'last', 'deletedMessageId'])
+        && data.clientId != data.workerId && id == data.clientId + '~' + data.workerId + '~' + data.categoryId
+        && data.createdAt == request.time && data.updatedAt == request.time
+        && data.clientSent == 0 && data.workerSent == 0 && data.clientRead == 0 && data.workerRead == 0
+        && data.clientUnread == 0 && data.workerUnread == 0 && data.last == null && data.deletedMessageId == ''
+        && (clientActor(data) || workerActor(data)) && chatOpen(data)
+        && (data.bookingId != '' ? matchesBooking(data)
+          : (data.get('taskId', '') != '' ? matchesTaskConversation(data) : canStartDirectChat(data)));
+    }
+    function validMessageId(mid) {
+      return mid is string && mid.matches('^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$');
+    }
+    function statusForMessage(mid, m) {
+      return { 'id': mid, 'senderId': m.senderId, 'text': m.text, 'sentAt': m.sentAt, 'deleted': m.deleted };
+    }
+    function chatActor(thread) {
+      return clientActor(thread) || workerActor(thread);
+    }
+    function validSentMessage(m) {
+      return m.keys().hasOnly(['senderId', 'text', 'sentAt', 'ordinal', 'deleted', 'deletedAt'])
+        && m.senderId == request.auth.uid && m.text is string && m.text.size() >= 1 && m.text.size() <= 1000
+        && m.text.matches('(?s).*[^\\s].*') && m.sentAt == request.time
+        && m.ordinal is int && m.deleted == false && m.deletedAt == null;
+    }
+    function validSendUpdate(id, before, after, role, recipient) {
+      let mid = after.last.id;
+      let path = chatMessagePath(id, mid);
+      let m = getAfter(path).data;
+      return validMessageId(mid) && !exists(path) && validSentMessage(m) && chatOpen(before)
+        && after.diff(before).affectedKeys().hasOnly([role + 'Sent', recipient + 'Unread', 'updatedAt', 'last'])
+        && m.ordinal == before[role + 'Sent'] + 1 && after[role + 'Sent'] == m.ordinal
+        && after[recipient + 'Unread'] == before[recipient + 'Unread'] + 1
+        && after.updatedAt == request.time && after.last == statusForMessage(mid, m);
+    }
+    function validReadUpdate(before, after, role, recipient) {
+      return after.diff(before).affectedKeys().hasOnly([role + 'Read', role + 'Unread'])
+        && after[role + 'Unread'] == 0 && after[role + 'Read'] == before[recipient + 'Sent'];
+    }
+    function validTombstone(before, after) {
+      return before.senderId == request.auth.uid && before.deleted == false && after.deleted == true
+        && after.text == '' && after.deletedAt == request.time
+        && after.diff(before).affectedKeys().hasOnly(['text', 'deleted', 'deletedAt']);
+    }
+    function validDeleteUpdate(id, before, after, recipient) {
+      let mid = after.deletedMessageId;
+      let path = chatMessagePath(id, mid);
+      let original = get(path).data;
+      let deleted = getAfter(path).data;
+      let decrement = original.ordinal > before[recipient + 'Read'] ? 1 : 0;
+      return validMessageId(mid) && validTombstone(original, deleted)
+        && after.diff(before).affectedKeys().hasOnly([recipient + 'Unread', 'last', 'deletedMessageId'])
+        && after[recipient + 'Unread'] == before[recipient + 'Unread'] - decrement
+        && after.last == (before.last.id == mid ? statusForMessage(mid, deleted) : before.last);
+    }
+    function validThreadUpdate(id, before, after) {
+      let role = isOwner(before.clientId) ? 'client' : 'worker';
+      let recipient = role == 'client' ? 'worker' : 'client';
+      let changed = after.diff(before).affectedKeys();
+      return chatActor(before) && (changed.hasAny([role + 'Sent'])
+        ? validSendUpdate(id, before, after, role, recipient)
+        : (changed.hasAny(['deletedMessageId', 'last', recipient + 'Unread'])
+          ? validDeleteUpdate(id, before, after, recipient)
+          : validReadUpdate(before, after, role, recipient)));
+    }
+    match /chatBlocks/{owner}/people/{other} {
+      allow get: if isMember() && (isOwner(owner) || isOwner(other));
+      allow create, update: if isMember() && isOwner(owner) && owner != other && exists(accountPath(other))
+        && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
+      allow delete: if isMember() && isOwner(owner);
+    }
+    match /conversations/{id} {
+      allow get: if isMember() && (resource == null || belongs(resource.data));
+      allow list: if isMember() && request.query.limit <= 50 && belongs(resource.data);
+      allow create: if isMember() && validThreadCreate(id, request.resource.data);
+      allow update: if isMember() && validThreadUpdate(id, resource.data, request.resource.data);
+      match /messages/{mid} {
+        allow get: if isMember() && belongs(get(threadPath(id)).data);
+        allow list: if isMember() && request.query.limit <= 25 && belongs(get(threadPath(id)).data);
+        allow create: if isMember() && validMessageId(mid) && validSentMessage(request.resource.data)
+          && chatActor(get(threadPath(id)).data) && chatOpen(get(threadPath(id)).data)
+          && getAfter(threadPath(id)).data.updatedAt == request.time
+          && getAfter(threadPath(id)).data.last == statusForMessage(mid, request.resource.data);
+        allow update: if isMember() && chatActor(get(threadPath(id)).data) && validTombstone(resource.data, request.resource.data)
+          && get(threadPath(id)).data.deletedMessageId != mid && getAfter(threadPath(id)).data.deletedMessageId == mid;
+      }
+    }
+  }
+}

@@ -35,7 +35,7 @@ function matchRoute(path, segments) {
   return params;
 }
 
-function guard(route, user) {
+function guard(route, user, memberReady) {
   if (route.access === "public") return null;
   if (!user) return route.access === "guest" ? null : "#/";
 
@@ -44,14 +44,20 @@ function guard(route, user) {
     return route.access === "admin" ? null : "#/admin/verifications";
   }
 
-  const ready = user.setupStep === "done" && user.termsAccepted;
+  const ready = memberReady(user);
   if (route.access === "guest") return ready ? "#/home" : "#/setup";
   if (route.access === "admin") return ready ? "#/home" : "#/setup";
   if (route.access === "setup") return ready ? "#/home" : null;
   return ready ? null : "#/setup";
 }
 
-export function startRouter(outlet, routes, logout) {
+export function startRouter(outlet, routes, logout, {
+  read = readState,
+  beforeRender = reconcileBookingExpirations,
+  showShell = true,
+  memberReady = user => user.setupStep === "done" && user.termsAccepted,
+  decorate = () => {},
+} = {}) {
   function navigate(hash, replace = false) {
     if (replace) {
       history.replaceState(null, "", hash);
@@ -83,15 +89,15 @@ export function startRouter(outlet, routes, logout) {
     const segments = readSegments(path);
     let view;
     try {
-      reconcileBookingExpirations();
-      const state = readState();
+      beforeRender();
+      const state = read();
       const user = activeUser(state);
       for (const route of routes) {
         const params = matchRoute(route.path, segments);
         if (!params) continue;
         if ("role" in params && !(route.allowAdminRole ? isAuthRole(params.role) : isRole(params.role))) continue;
 
-        const redirect = guard(route, user);
+        const redirect = guard(route, user, memberReady);
         if (redirect) {
           navigate(redirect, true);
           return;
@@ -113,7 +119,7 @@ export function startRouter(outlet, routes, logout) {
         return;
       }
       const isAdmin = user?.roles?.includes("admin") || user?.role === "admin";
-      const home = Boolean(user && (isAdmin || (user.setupStep === "done" && user.termsAccepted)));
+      const home = Boolean(user && (isAdmin || memberReady(user)));
       view ??= renderMessage(
         "Page unavailable",
         "Return to HELPERO to continue.",
@@ -121,11 +127,12 @@ export function startRouter(outlet, routes, logout) {
           ? { href: isAdmin ? "#/admin/verifications" : (home ? "#/home" : "#/setup"), text: isAdmin ? "Back to review queue" : (home ? "Back to dashboard" : "Resume setup") }
           : undefined,
       );
-      if (home) {
-        const latestState = readState() ?? state;
+      if (home && showShell) {
+        const latestState = read() ?? state;
         const latestUser = activeUser(latestState) ?? user;
         view = renderShell(view, latestUser, latestState, () => onLogout(latestUser.id), nextRole => onSwitchRole(latestUser.id, nextRole));
       }
+      decorate(view, { user: home && !isAdmin ? user : undefined, signal, path, navigate });
     } catch {
       const recovery = element("section", "access-panel");
       const card = element("div", "card message-card");
@@ -156,4 +163,5 @@ export function startRouter(outlet, routes, logout) {
   window.addEventListener("hashchange", () => renderRoute());
   window.addEventListener("helpero:langchange", () => renderRoute(false));
   renderRoute(false);
+  return renderRoute;
 }

@@ -72,7 +72,8 @@ function bookingAnswer(booking, state, user) {
     ? " You can " + options.join(" or ") + " it."
     : "";
   const detail = statusNotes[booking.status] ?? "";
-  return answer("Your booking in this tab · " + bookingLabel(booking) + ". " + detail + guidance, links, [], actions);
+  const prefix = state.connectedBookings ? "Your saved booking · " : "Your booking in this tab · ";
+  return answer(prefix + bookingLabel(booking) + ". " + detail + guidance, links, [], actions);
 }
 
 function bookingResults(state, user, pendingOnly) {
@@ -83,7 +84,9 @@ function bookingResults(state, user, pendingOnly) {
   const eligible = state.bookings.filter(booking => ownsItem(booking, user) &&
     (!pendingOnly || booking.status === bookingStatus.pending));
   if (!eligible.length) {
-    return answer(pendingOnly ? "You have no pending booking requests in this tab." : "You have no bookings in this tab.",
+    const subject = pendingOnly ? "pending booking requests" : "bookings";
+    const source = state.connectedBookings ? "" : " in this tab";
+    return answer("You have no " + subject + source + ".",
       user.role === "client" ? [bookings, services] : [bookings]);
   }
   if (eligible.length === 1) return bookingAnswer(eligible[0], state, user);
