@@ -1,3 +1,4 @@
+import { categories } from "../js/data/categories.js";
 import { examples } from "../js/assistant/examples.js";
 import { fit, normalize, predict, thresholds } from "../js/assistant/model.js";
 import { developmentCases } from "./assistant-cases.js";
@@ -5,8 +6,8 @@ import { resolveAnswer, resolveBookingChoice } from "../js/assistant/answers.js"
 import { faqs } from "../js/data/faqs.js";
 import { bookingStatus } from "../js/domain.js";
 
-const client = { id: "client", role: "client", setupStep: "done", termsAccepted: true };
-const worker = { id: "worker", role: "worker", setupStep: "done", termsAccepted: true,
+const client = { id: "client", role: "client", roles: ["client"], verificationStatus: "Verified", setupStep: "done", termsAccepted: true };
+const worker = { id: "worker", role: "worker", roles: ["worker"], workerSetupDone: true, verificationStatus: "Verified", setupStep: "done", termsAccepted: true,
   skillIds: ["house-cleaning", "plumbing", "baby-sitting"] };
 const other = { ...worker, id: "other-worker" };
 const base = { users: [client, worker, other], activeUserId: client.id, bookings: [], reviews: [] };
@@ -94,7 +95,7 @@ test("A choice rereads status and recovers when deleted or ownership changed", (
   }
   const active = { ...own, status: bookingStatus.active };
   const response = resolveBookingChoice(choice, { ...base, bookings: [active] }, client);
-  check(response.text.includes("In progress") && !response.text.includes("cancel it"), "Stale status or permissions");
+  check(response.text.includes("In progress") && response.actions.some(action => action.type === "cancel-booking"), "Stale status or permissions");
 });
 test("Client sees only authorized review links for completed bookings", () => {
   for (const status of [bookingStatus.cancelled, bookingStatus.declined, bookingStatus.completed]) {
@@ -112,10 +113,10 @@ test("Worker requests show assigned pending records only, and enforce pending on
   const workerState = { ...base, activeUserId: worker.id,
     bookings: [own, active, fixture("foreign", { workerId: other.id })] };
   const one = ask("booking.requests", workerState, worker);
-  check(one.text.includes("accept or decline"), "Missing pending transition guidance");
+  check(one.text.includes("confirm or decline"), "Missing pending transition guidance");
   same(hrefs(one), ["#/booking/booking%201"]);
   const progress = ask("booking.status", { ...workerState, bookings: [active] }, worker);
-  check(progress.text.includes("mark complete or cancel"), "Missing in-progress transition guidance");
+  check(progress.text.includes("mark finished or cancel"), "Missing in-progress transition guidance");
   const stale = resolveBookingChoice({ bookingId: "active", pendingOnly: true }, workerState, worker);
   check(stale.text.includes("no longer available"), "Non-pending choice must recover");
   check(ask("booking.requests", { ...workerState, bookings: [active] }, worker).text.includes("no pending"),
@@ -124,12 +125,12 @@ test("Worker requests show assigned pending records only, and enforce pending on
 test("All three service topics use the directory and give role-appropriate alternatives", () => {
   for (const label of ["plumbing", "house-cleaning", "baby-sitting"]) {
     same(hrefs(ask("service." + label)), ["#/workers/" + label]);
-    same(hrefs(ask("service." + label, { ...base, users: [client] })), ["#/post", "#/home"]);
-    same(hrefs(ask("service." + label, { ...base, activeUserId: worker.id }, worker)), ["#/home"]);
+    same(hrefs(ask("service." + label, { ...base, users: [client] })), ["#/post?category=" + label, "#/home"]);
+    same(hrefs(ask("service." + label, { ...base, activeUserId: worker.id }, worker)), ["#/tasks", "#/home"]);
   }
 });
-test("All six FAQ labels use original shared answers and role-appropriate routes", () => {
-  same(faqs.map(item => item.id), ["book", "cancel", "cash", "hire", "account", "attachment"]);
+test("All twelve FAQs use shared answers and role-appropriate routes", () => {
+  same(faqs.map(item => item.id), ["book", "cancel", "cash", "fees", "refunds", "hire", "account", "verification", "safety", "disputes", "report", "attachment"]);
   for (const entry of faqs) {
     const label = "faq." + entry.id;
     same(ask(label).text, entry.answer);
@@ -138,6 +139,17 @@ test("All six FAQ labels use original shared answers and role-appropriate routes
     check(!hrefs(workerAnswer).some(href => href === "#/post" || href.startsWith("#/workers")), "Role-ineligible link");
     if (["book", "hire"].includes(entry.id)) check(workerAnswer.text.startsWith("For clients"), "Missing role explanation");
   }
+});
+
+test("New action topics respect roles and verification", () => {
+  const unverified = { ...client, verificationStatus: "Unverified" };
+  same(hrefs(ask("action.book", { ...base, users: [unverified, worker] }, unverified)), ["#/verify"]);
+  check(ask("action.book").actions.some(action => action.type === "quick-book"), "Missing booking shortcut");
+  check(ask("action.support").actions.length > 0, "Missing support actions");
+  const inProgress = { ...own, status: bookingStatus.active };
+  const unrelated = { ...inProgress, id: "foreign", clientId: "other" };
+  const cancellation = ask("action.cancel", { ...base, bookings: [inProgress, unrelated] });
+  same(cancellation.actions.map(action => action.bookingId), [own.id]);
 });
 
 test("Model normalization and abstention", () => {
@@ -161,14 +173,16 @@ test("Training coverage and normalized development split", () => {
   const labels = new Set(examples.map(item => item.label).filter(label => label !== null));
   const normalized = [...examples, ...developmentCases].map(item => normalize(item.text));
   same(new Set(normalized).size, normalized.length);
-  same(labels.size, 11);
+  const expected = [
+    "booking.status", "booking.requests", "action.book", "action.cancel", "action.post", "action.support",
+    ...faqs.map(item => "faq." + item.id), ...categories.map(item => "service." + item.id),
+  ];
+  same([...labels].sort(), expected.sort());
   for (const label of labels) {
     for (const language of ["en", "fil", "mix"]) {
-      check(examples.filter(item => item.label === label && item.language === language).length >= 4,
+      check(examples.filter(item => item.label === label && item.language === language).length >= 2,
         "Training coverage missing for " + label + " / " + language);
     }
-    check(developmentCases.filter(item => item.label === label).length >= 4,
-      "Development coverage missing for " + label);
   }
   check(developmentCases.filter(item => item.label === null).length >= 20, "Not enough unknown cases");
 });

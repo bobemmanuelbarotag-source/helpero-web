@@ -90,3 +90,103 @@ export const barangaysByMunicipality = Object.freeze({
 });
 
 export const municipalities = Object.freeze(Object.keys(barangaysByMunicipality));
+
+export const municipalityCoordinates = Object.freeze({
+  "Basud": Object.freeze({ lat: 14.0667, lng: 122.9667 }),
+  "Capalonga": Object.freeze({ lat: 14.3314, lng: 122.4922 }),
+  "Daet": Object.freeze({ lat: 14.1122, lng: 122.9553 }),
+  "Jose Panganiban": Object.freeze({ lat: 14.2903, lng: 122.6908 }),
+  "Labo": Object.freeze({ lat: 14.1553, lng: 122.8300 }),
+  "Mercedes": Object.freeze({ lat: 14.1094, lng: 123.0111 }),
+  "Paracale": Object.freeze({ lat: 14.2797, lng: 122.7872 }),
+  "San Lorenzo Ruiz": Object.freeze({ lat: 14.0725, lng: 122.8511 }),
+  "San Vicente": Object.freeze({ lat: 14.1053, lng: 122.8744 }),
+  "Santa Elena": Object.freeze({ lat: 14.1972, lng: 122.3853 }),
+  "Talisay": Object.freeze({ lat: 14.1333, lng: 122.9194 }),
+  "Vinzons": Object.freeze({ lat: 14.1756, lng: 122.9069 }),
+});
+
+export function coordinatesForMunicipality(municipality) {
+  return municipalityCoordinates[municipality] ?? null;
+}
+
+export function distanceKm(a, b) {
+  if (!a || !b || !Number.isFinite(a.lat) || !Number.isFinite(a.lng) || !Number.isFinite(b.lat) || !Number.isFinite(b.lng)) {
+    return null;
+  }
+  const toRad = deg => (deg * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+export function nearestMunicipality(coords) {
+  let best = null;
+  for (const name of municipalities) {
+    const dist = distanceKm(coords, municipalityCoordinates[name]);
+    if (dist !== null && (!best || dist < best.distanceKm)) {
+      best = { municipality: name, distanceKm: dist };
+    }
+  }
+  return best;
+}
+
+export function formatDistance(km) {
+  if (km === null || km === undefined || !Number.isFinite(km)) return "";
+  if (km < 1) return "Same town (< 1 km)";
+  return `~${km.toFixed(1)} km away`;
+}
+
+export function workerMunicipality(worker) {
+  if (worker?.address?.municipality && municipalities.includes(worker.address.municipality)) {
+    return worker.address.municipality;
+  }
+  const parsed = parseAddress(worker?.location);
+  if (parsed.municipality) return parsed.municipality;
+  return worker?.serviceAreaMunicipalities?.[0] ?? "";
+}
+
+export function workerCoordinates(worker) {
+  return coordinatesForMunicipality(workerMunicipality(worker));
+}
+
+export function formatAddress(address) {
+  if (!address) return "";
+  const parts = [address.street?.trim(), address.barangay?.trim(), address.municipality?.trim(), address.province?.trim() || province]
+    .filter(Boolean);
+  return parts.length > 1 || address.municipality ? parts.join(", ") : "";
+}
+
+export function parseAddress(location) {
+  if (!location || typeof location !== "string") {
+    return { street: "", barangay: "", municipality: "", province };
+  }
+  const parts = location.split(",").map(part => part.trim()).filter(Boolean);
+  if (parts.length && parts[parts.length - 1].toLowerCase() === province.toLowerCase()) {
+    parts.pop();
+  }
+  let municipality = "";
+  let barangay = "";
+  let street = "";
+  if (parts.length) {
+    const last = parts[parts.length - 1];
+    const matchedMunicipality = municipalities.find(item => item.toLowerCase() === last.toLowerCase());
+    if (matchedMunicipality) {
+      municipality = matchedMunicipality;
+      parts.pop();
+      if (parts.length) {
+        const nextLast = parts[parts.length - 1];
+        const matchedBarangay = barangaysByMunicipality[municipality]?.find(item => item.toLowerCase() === nextLast.toLowerCase());
+        if (matchedBarangay) {
+          barangay = matchedBarangay;
+          parts.pop();
+        }
+      }
+    }
+    street = parts.join(", ");
+  }
+  return { street, barangay, municipality, province };
+}

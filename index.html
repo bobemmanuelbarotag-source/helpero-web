@@ -8,8 +8,18 @@
     <script type="module" src="./js/app.js"></script>
   </head>
   <body>
+    <div id="connectivity-banner" class="connectivity-banner" role="status" aria-live="polite" hidden></div>
     <main id="app" class="app-shell">
-      <noscript>Enable JavaScript to choose a HELPERO role.</noscript>
+      <div class="boot-skeleton" aria-busy="true" aria-label="Loading HELPERO">
+        <div class="skeleton-bar skeleton-nav"></div>
+        <div class="skeleton-bar skeleton-hero"></div>
+        <div class="skeleton-grid">
+          <div class="skeleton-bar skeleton-card"></div>
+          <div class="skeleton-bar skeleton-card"></div>
+          <div class="skeleton-bar skeleton-card"></div>
+        </div>
+      </div>
+      <noscript>Enable JavaScript to use HELPERO.</noscript>
     </main>
   </body>
 </html>
