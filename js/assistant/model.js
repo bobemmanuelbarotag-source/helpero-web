@@ -1,6 +1,8 @@
+import { conceptsIn } from "./vocabulary.js";
+
 // Similarity thresholds tuned on development questions only. Scores are not probabilities.
 export const thresholds = Object.freeze({
-  score: 0.28, margin: 0.20, agreeing: 2, wordCoverage: 0.35, characterWeight: 0.30, neighbors: 5,
+  score: 0.33, margin: 0.16, agreeing: 2, wordCoverage: 0.35, characterWeight: 0.30, neighbors: 5, conceptWeight: 0.25,
 });
 
 export function normalize(text) {
@@ -24,7 +26,7 @@ function getFeatures(text) {
       }
     }
   }
-  return { words, wordFeatures, characterFeatures };
+  return { words, wordFeatures, characterFeatures, concepts: conceptsIn(words.join(" ")) };
 }
 
 function idf(documents) {
@@ -53,6 +55,7 @@ function vectors(features, weights) {
   return {
     words: vectorize(features.wordFeatures, weights.words),
     characters: vectorize(features.characterFeatures, weights.characters),
+    concepts: vectorize(features.concepts, weights.concepts),
   };
 }
 
@@ -61,6 +64,7 @@ export function fit(examples) {
   const weights = {
     words: idf(features.map(item => item.wordFeatures)),
     characters: idf(features.map(item => item.characterFeatures)),
+    concepts: idf(features.map(item => item.concepts)),
   };
   const documents = examples.map(({ label }, index) => ({
     label, ...vectors(features[index], weights),
@@ -81,20 +85,24 @@ export function compare(model, text) {
   const coverage = features.words.length ? knownWords / features.words.length : 0;
   return {
     coverage,
+    hasConcepts: query.concepts.size > 0,
     scores: model.documents.map(document => ({
       label: document.label,
       words: cosine(query.words, document.words),
       characters: cosine(query.characters, document.characters),
+      concepts: cosine(query.concepts, document.concepts),
     })),
   };
 }
 
-export function classify({ coverage, scores }, limits = thresholds) {
+export function classify({ coverage, hasConcepts, scores }, limits = thresholds) {
   const characterWeight = limits.characterWeight ?? thresholds.characterWeight;
   const voteSize = limits.neighbors ?? thresholds.neighbors;
-  const neighbors = scores.map(({ label, words, characters }) => ({
-    label, score: (1 - characterWeight) * words + characterWeight * characters,
-  })).filter(neighbor => neighbor.score > 0).sort((a, b) => b.score - a.score).slice(0, voteSize);
+  const conceptWeight = hasConcepts ? (limits.conceptWeight ?? thresholds.conceptWeight) : 0;
+  const neighbors = scores.map(({ label, words, characters, concepts }) => {
+    const textScore = (1 - characterWeight) * words + characterWeight * characters;
+    return { label, score: (1 - conceptWeight) * textScore + conceptWeight * concepts };
+  }).filter(neighbor => neighbor.score > 0).sort((a, b) => b.score - a.score).slice(0, voteSize);
   if (!neighbors.length) return { label: null, score: 0, margin: 0, coverage };
 
   const votes = new Map();

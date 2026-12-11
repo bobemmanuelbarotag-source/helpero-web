@@ -1,3 +1,5 @@
+import { moreExamples } from "./round-three-examples.js";
+
 // Each row contains original synthetic examples by language: English, Filipino, Taglish.
 const groups = {
   "booking.status": [
@@ -126,4 +128,4 @@ const unsupportedExamples = outsideScope.map(row => ({
   label: null, language: row.slice(0, row.indexOf("|")), text: row.slice(row.indexOf("|") + 1),
 }));
 
-export const examples = [...originalExamples, ...additionalExamples, ...unsupportedExamples];
+export const examples = [...originalExamples, ...additionalExamples, ...unsupportedExamples, ...moreExamples];

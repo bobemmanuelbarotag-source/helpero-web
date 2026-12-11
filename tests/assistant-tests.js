@@ -150,6 +150,13 @@ test("Model normalization and abstention", () => {
   same(predict(sample, "dry", { score: 0, margin: 0, agreeing: 1, wordCoverage: 0 }).label, null);
 });
 
+test("Shared vocabulary and tricky off-topic requests", () => {
+  const trained = fit(examples);
+  same(predict(trained, "Can I call off a service I've already ordered?").label, "faq.cancel");
+  same(predict(trained, "Hindi nagfa-flush yung toilet, sino pwedeng mag-ayos?").label, "service.plumbing");
+  same(predict(trained, "Saan may aircon cleaning na affordable?").label, null);
+});
+
 test("Training coverage and normalized development split", () => {
   const labels = new Set(examples.map(item => item.label).filter(label => label !== null));
   const normalized = [...examples, ...developmentCases].map(item => normalize(item.text));
