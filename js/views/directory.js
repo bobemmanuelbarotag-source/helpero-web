@@ -185,7 +185,7 @@ export function renderDirectory({ categoryId }, { state, user, query, routeState
   const activeChipsBar = element("div", "active-filter-chips");
   activeChipsBar.hidden = true;
 
-  // Collapsible filter drawer (hidden by default so it doesn't eat screen space!)
+  // Collapsed filter drawer
   const filterDrawer = element("div", "card flow-card directory-filter-drawer");
   filterDrawer.id = "directory-filter-drawer";
   filterDrawer.hidden = !filters.filtersOpen;

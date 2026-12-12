@@ -9,7 +9,7 @@ import { openSupportTicketDialog } from "./assistant.js";
 export function renderFaq(_params, { state, user, navigate, routeState, saveRouteState }) {
   const page = pageHeading(t("faq.title"));
 
-  // Compact, calm Contact Support card with email, phone, and ticket submission
+  // Contact details and ticket form
   const supportCard = element("section", "card flow-card support-hub-card");
   const supportTop = element("div", "support-hub-top");
   const supportCopy = element("div", "support-hub-copy");
@@ -31,7 +31,7 @@ export function renderFaq(_params, { state, user, navigate, routeState, saveRout
   );
   supportCard.append(supportTop, channels);
 
-  // User's submitted support tickets (shown cleanly when any exist)
+  // Submitted support tickets
   const tickets = userSupportTickets(state, user.id);
   if (tickets.length) {
     const ticketsWrap = element("div", "support-tickets-wrap");

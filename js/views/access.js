@@ -222,7 +222,7 @@ export function renderRoleSelection(_params, context = {}) {
   const section = document.createElement("section");
   section.className = "access-panel role-selection";
 
-  // Floating frosted ice-glass header pill (sticky)
+  // Homepage header
   const headerWrap = document.createElement("div");
   headerWrap.className = "hero-header-wrap";
 
@@ -324,7 +324,7 @@ export function renderRoleSelection(_params, context = {}) {
   header.append(brandLink, desktopNav, navDivider, langSwitcher, menuBtn);
   headerWrap.append(header, mobileMenu);
 
-  // Hero stage (clean white canvas fading softly into Services)
+  // Homepage hero
   const heroStage = document.createElement("div");
   heroStage.className = "hero-stage";
 
@@ -387,7 +387,7 @@ export function renderRoleSelection(_params, context = {}) {
   main.append(copy, media);
   container.append(main);
 
-  // Floating icy-glass bottom bar anchoring the hero before Services
+  // Service summary
   const heroDock = document.createElement("div");
   heroDock.className = "hero-dock-wrap";
 
@@ -423,7 +423,7 @@ export function renderRoleSelection(_params, context = {}) {
 
   heroStage.append(container, heroDock);
 
-  // Section: Services (reads exact names and order from js/data/categories.js)
+  // Service categories
   const servicesAnchor = document.createElement("section");
   servicesAnchor.id = "hero-services";
   servicesAnchor.className = "landing-section landing-services";
@@ -599,7 +599,7 @@ export function renderRoleSelection(_params, context = {}) {
   faqInner.append(faqHeader, faqList);
   faqSection.append(faqInner);
 
-  // Closing CTA + clean HELPERO footer (authentic routes & local scope)
+  // Registration links and footer
   const closingBand = document.createElement("section");
   closingBand.className = "landing-closing";
   closingBand.setAttribute("aria-labelledby", "hero-closing-heading");
@@ -760,7 +760,7 @@ export function renderRoleSelection(_params, context = {}) {
 
   section.append(headerWrap, heroStage, servicesAnchor, howSection, faqSection, closingBand, footer);
 
-  // Scrolled header polish, mobile menu dismiss, active section highlight, and subtle scroll-reveal
+  // Homepage navigation and scroll effects
   const listenerOpts = signal ? { signal } : undefined;
   const updateScrolled = () => header.classList.toggle("is-scrolled", window.scrollY > 24);
   window.addEventListener("scroll", updateScrolled, { passive: true, ...(listenerOpts ?? {}) });

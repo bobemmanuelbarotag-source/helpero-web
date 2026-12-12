@@ -572,7 +572,7 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
 
 
 
-/* Ask HELPERO preview */
+/* Ask HELPERO */
 .assistant-page { max-inline-size: 42rem; }
 .assistant-preview, .assistant-composer { display: grid; gap: .875rem; min-inline-size: 0; }
 .assistant-panel { border-block-start: .25rem solid var(--warm); }
@@ -601,7 +601,7 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
 
 .assistant-answer:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
 
-/* Phase 1 (Unified with Home): All Auth & Onboarding screens (#/login/*, #/signup/*, #/setup) */
+/* Sign-in, registration, and onboarding */
 .app-shell:has(.form-panel) {
   background: linear-gradient(155deg, #f0f4ff 0%, var(--surface) 48%, var(--warm-light) 100%);
   padding: clamp(1.25rem, 3.5vw, 2.5rem) clamp(1rem, 4vw, 2rem);
@@ -720,7 +720,7 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   box-shadow: 0 0 0 4px #fff6f5;
 }
 
-/* Modern pill file selector for ID verification uploads */
+/* ID verification uploads */
 .form-panel .field input[type="file"] {
   padding: .45rem .65rem;
   font-size: .875rem;
@@ -757,7 +757,7 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   cursor: default;
 }
 
-/* Worker profile setup skills fieldset & pill chips */
+/* Worker skill selection */
 .form-panel .skills {
   padding: 1rem 1.125rem;
   border: 1px solid var(--border);
@@ -809,7 +809,7 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   color: #9b2525;
 }
 
-/* Primary submit pill matching Home hero Client button */
+/* Form submit buttons */
 .form-panel .form-card .action {
   grid-column: 1 / -1;
   inline-size: 100%;
@@ -843,7 +843,7 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   transform: none;
 }
 
-/* Secondary account-switch / Skip pill inside card matching Home hero Worker button */
+/* Account switch and Skip buttons */
 .form-panel .form-card > a,
 .form-panel .form-card > .secondary-action {
   display: grid;
@@ -870,7 +870,7 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   transform: translateY(-2px);
 }
 
-/* Frosted back / log out pill below card matching Home floating header & dock */
+/* Back and Log out buttons */
 .form-panel > a,
 .form-panel > .secondary-action {
   display: inline-flex;
@@ -999,7 +999,7 @@ a[href="#/post"].action { background: var(--warm-light); color: #654432; border:
   background: var(--warm-light);
 }
 
-/* Uniform landscape 2-column grids on desktop for ALL Auth & Onboarding forms */
+/* Two-column account forms on desktop */
 @media (min-width: 720px) {
   .form-panel:has(.auth-card),
   .form-panel:has(input[autocomplete="new-password"]),
@@ -1151,7 +1151,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   }
 }
 
-/* Phase 2: Home landing page (#/) — unified design system */
+/* Public homepage */
 .app-shell:has(.role-selection) {
   padding: 0;
   align-items: stretch;
@@ -1180,7 +1180,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   font-family: "DM Sans", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
 }
 
-/* Sticky frosted ice-glass pill header */
+/* Sticky homepage header */
 .role-selection .hero-header-wrap {
   position: sticky;
   top: 1rem;
@@ -1345,7 +1345,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   font-weight: 650;
 }
 
-/* Hero stage: serene icy-blue atmospheric wash behind header & headline, balancing the warm arch */
+/* Homepage hero */
 .role-selection .hero-stage {
   position: relative;
   overflow-x: clip;
@@ -1514,7 +1514,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   transform: translateY(0);
 }
 
-/* Floating frosted warm-gradient bottom bar cleanly positioned below hero */
+/* Service summary below the hero */
 .role-selection .hero-dock-wrap {
   position: relative;
   z-index: 4;
@@ -1632,7 +1632,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   }
 }
 
-/* Cutout woman + gently floating arch */
+/* Hero portrait and backdrop */
 @keyframes heroArchFloat {
   0%, 100% {
     transform: translateY(0);
@@ -1673,7 +1673,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   filter: drop-shadow(0 12px 24px rgb(10 17 114 / .12));
 }
 
-/* Shared landing sections (exact screen-fit framing & smooth transitions) */
+/* Homepage sections */
 .role-selection .landing-section {
   inline-size: 100%;
   padding: 5.5rem clamp(1.25rem, 5vw, 3rem) 4rem;
@@ -1741,7 +1741,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   max-inline-size: 52ch;
 }
 
-/* Services Tier 1: white inset-photo cards with soft wide blurred shadow */
+/* Featured service cards */
 .role-selection .service-photo-grid {
   list-style: none;
   margin: 0;
@@ -1821,7 +1821,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   transform: scale(1.04);
 }
 
-/* Services Tier 2: More services pill chips */
+/* Additional service links */
 .role-selection .service-more-block {
   display: grid;
   justify-items: center;
@@ -2401,7 +2401,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   }
 }
 
-/* Phase 3 (Zoned, Clear & Gradient-Polished): Authenticated Shell & Home (#/home) */
+/* Signed-in navigation and dashboards */
 .app-shell:has(.dashboard-shell) {
   background:
     radial-gradient(circle at 12% 6%, rgb(10 17 114 / .10) 0%, transparent 44%),
@@ -2421,7 +2421,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   font-family: "DM Sans", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
 }
 
-/* Minimalist sticky floating pill header matching the Start Page */
+/* Signed-in header */
 .dashboard-shell .shell-header {
   position: sticky;
   top: 1rem;
@@ -2529,7 +2529,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   background: var(--warm-light);
 }
 
-/* Main Dashboard vertical rhythm */
+/* Dashboard spacing */
 .dashboard-shell .dashboard:not(.flow-page) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2537,7 +2537,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   padding-block-start: 1.5rem;
 }
 
-/* ZONE 1: Branded Navy-to-Warm Gradient Welcome Banner */
+/* Dashboard welcome banner */
 .dashboard-shell .dashboard-banner {
   display: flex;
   flex-wrap: wrap;
@@ -2592,7 +2592,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   align-items: center;
 }
 
-/* Primary warm-amber gradient pill inside banner (Post a task) */
+/* Primary dashboard action */
 .dashboard-shell .dashboard-banner a[href="#/post"].action {
   min-block-size: 2.85rem;
   padding: .65rem 1.5rem;
@@ -2613,7 +2613,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   transform: translateY(-2px);
 }
 
-/* Secondary frosted translucent pill inside banner (Ask HELPERO) */
+/* Secondary dashboard action */
 .dashboard-shell .dashboard-banner .assistant-entry {
   min-block-size: 2.85rem;
   padding: .65rem 1.375rem;
@@ -2638,7 +2638,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   outline-offset: 3px;
 }
 
-/* ZONE 2: Clearly Divided Luminous White Surface Panels */
+/* Dashboard sections */
 .dashboard-shell .dashboard:not(.flow-page) .dashboard-section {
   display: grid;
   align-content: start;
@@ -2669,7 +2669,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   color: var(--navy);
 }
 
-/* ZONE 3: Client Service Categories — Smooth Horizontal Thumbnail Tiles (no tap outline) */
+/* Client service category tiles */
 .dashboard-shell .category-grid {
   gap: 1rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2862,7 +2862,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   box-shadow: 0 8px 18px -8px rgb(10 17 114 / .16), 0 0 0 1.5px var(--warm);
 }
 
-/* ZONE 4: Worker KPI Cards (clear individual cards with top gradient bars) */
+/* Worker statistics cards */
 .dashboard-shell .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3168,7 +3168,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 
-/* Phase 4: Authenticated Flow Pages — Branded Tab Banners, Landscape Forms, Directory, Bookings, Tasks, Chat, Profile, Notifications, Help & Ask HELPERO */
+/* Signed-in pages and forms */
 .dashboard-shell .flow-page {
   max-inline-size: 68rem;
   inline-size: 100%;
@@ -3178,7 +3178,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   padding-block-start: 1.625rem;
 }
 
-/* Unified branded navy-to-warm top banner for every authenticated tab (matches #/home banner) */
+/* Page heading banner */
 .dashboard-shell .flow-page > .dashboard-greeting {
   display: flex;
   flex-wrap: wrap;
@@ -3202,7 +3202,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   color: var(--surface);
 }
 
-/* Frosted Back glass pill nested cleanly inside the tab banner */
+/* Back button in page headings */
 .dashboard-shell .flow-page > .dashboard-greeting .back-link {
   display: inline-flex;
   align-items: center;
@@ -3246,7 +3246,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   }
 }
 
-/* Elevated clean white flow cards */
+/* Page cards */
 .dashboard-shell .flow-card {
   gap: 1.125rem;
   padding: clamp(1.375rem, 3vw, 2rem);
@@ -3283,7 +3283,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   color: var(--navy);
 }
 
-/* Clean non-underlined card title links */
+/* Links in card titles */
 .dashboard-shell .flow-card :is(h2, .person-row) a,
 .dashboard-shell .flow-card > a:not(.action):not(.secondary-action) {
   color: var(--navy);
@@ -3490,7 +3490,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   }
 }
 
-/* Worker Directory (#/workers/:categoryId), Worker & Client Selection Cards — Adopted Service-Card Layout & Smooth Effect */
+/* Directory and member cards */
 .dashboard-shell .directory-search {
   inline-size: 100%;
   max-inline-size: 100%;
@@ -3529,7 +3529,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   }
 }
 
-/* Unified Service-Card Effect across Workers, Bookings, Messages, Applicants & Client Cards */
+/* Shared card styles */
 .dashboard-shell .flow-page .records:not(.chat-list):not(.directory-grid) {
   gap: 1rem;
 }
@@ -3715,7 +3715,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   text-align: center;
 }
 
-/* Fully tappable Ask HELPERO oblong card at top of Messages tab */
+/* Ask HELPERO link in Messages */
 .dashboard-shell .flow-page .assistant-inbox {
   position: relative;
   display: flex;
@@ -3781,7 +3781,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   color: #485364;
 }
 
-/* Ask HELPERO (#/assistant) — Clean Centered AI Chat Canvas + Compact Quick Topics Strip (Client & Worker) */
+/* Ask HELPERO chat page */
 .dashboard-shell .flow-page.assistant-page {
   max-inline-size: 56rem;
   gap: 1rem;
@@ -3801,7 +3801,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   gap: 0;
 }
 
-/* 1. Primary Hero: Centered Conversation & Inline Composer Canvas */
+/* Conversation and composer */
 .dashboard-shell .assistant-panel {
   order: 1;
   position: relative;
@@ -3862,7 +3862,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   color: #485364;
 }
 
-/* Clean Editorial Conversation Exchanges */
+/* Chat messages */
 .dashboard-shell .assistant-exchange {
   inline-size: 100%;
   display: grid;
@@ -3925,7 +3925,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   transform: none;
 }
 
-/* Modern Inline Chat Composer Dock (Input + Send aligned on one row) */
+/* Chat input and Send button */
 .dashboard-shell .assistant-composer {
   inline-size: 100%;
   display: grid;
@@ -4020,7 +4020,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   }
 }
 
-/* 2. Quiet Helper Scope Caption (centered below chat, zero card clutter) */
+/* Supported questions note */
 .dashboard-shell .assistant-preview > .supporting-text {
   order: 2;
   margin: .75rem auto 1rem;
@@ -4036,7 +4036,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   color: var(--muted);
 }
 
-/* 3. Calm, Single Unified Quick-Topics Strip (clean horizontal rows below chat) */
+/* Suggested questions */
 .dashboard-shell .assistant-topic-group {
   order: 3;
   display: grid;
@@ -4087,7 +4087,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   gap: .4rem;
 }
 
-/* Soft, borderless prompt chips (calm, scannable, zero noisy button outlines) */
+/* Suggested question buttons */
 .dashboard-shell .flow-page .assistant-topic {
   display: inline-flex;
   align-items: center;
@@ -4143,7 +4143,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   outline-offset: 2px;
 }
 
-/* Quiet centered footer links (View bookings / Read the FAQ) */
+/* Booking and FAQ links */
 .dashboard-shell .assistant-page > .flow-actions {
   justify-content: center;
   gap: .5rem 1.25rem;
@@ -4856,7 +4856,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 
-/* Clean Service Categories Header + Single Grid + Stacked Card Meta */
+/* Service category grid */
 .dashboard-shell .catalog-section {
   display: grid;
   gap: 1rem;
@@ -5477,7 +5477,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 
-/* Task Board & Applicant Card Polish */
+/* Task board and applicant cards */
 .filter-field[hidden] {
   display: none;
 }
@@ -5499,7 +5499,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 
-/* Refined Worker Cards & Soft Directory Toolbar Buttons */
+/* Worker cards and directory buttons */
 .dashboard-shell .directory-toolbar .directory-search-row .secondary-action {
   min-block-size: 2.65rem;
   padding: .45rem 1rem;
@@ -5815,7 +5815,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 
-/* Ask HELPERO Actions, Support Hub & FAQ Category Tag Polish */
+/* Assistant actions, support, and FAQ categories */
 .assistant-panel-head {
   inline-size: 100%;
   display: flex;
@@ -5882,7 +5882,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 
-/* Landing Page Role Clarity, Language Switcher, Loading Skeletons & Offline/Error UX */
+/* Language controls and loading states */
 .connectivity-banner {
   position: sticky;
   top: 0;
@@ -6148,7 +6148,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) {
   gap: .35rem .5rem;
 }
 
-/* Landing Hero Clean Action Block — Zero heavy boxes, crisp Sign Up pills + single quiet Sign In line */
+/* Homepage registration and sign-in actions */
 .role-selection .hero-action-block {
   display: grid;
   justify-items: start;

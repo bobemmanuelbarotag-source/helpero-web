@@ -320,7 +320,7 @@ export function assistantPreview(user, signal) {
     appendEntryToDom(prompt, response, focusAnswer);
   }
 
-  // Hydrate full persisted chat history (uncapped!) on mount
+  // Restore the saved conversation.
   const savedHistory = assistantHistoryForUser(freshState(), user.id);
   if (savedHistory.length) {
     for (const item of savedHistory) {
