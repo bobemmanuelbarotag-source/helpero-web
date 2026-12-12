@@ -2,22 +2,23 @@ import { aboutSections, legalUpdatedAt, privacySections, safetySections, termsSe
 import { supportContact } from "../data/faqs.js";
 import { municipalities, province } from "../data/locations.js";
 import { categories } from "../data/categories.js";
-import { submitGuestInquiry, submitSupportTicket } from "../domain.js";
+import { submitSupportTicket } from "../domain.js";
 import { createLanguageSwitcher, t } from "../i18n.js";
 import {
   actionsRow, brand, button, detailList, element, field, link, pageHeading, wireForm,
 } from "../ui.js";
 import { guestContactRules, supportTicketCategories, supportTicketRules } from "../validation.js";
 
-function publicWrapper(title, user) {
+function publicWrapper(title, user, connected = false) {
+  const setupDone = connected || user?.setupStep === "done";
   const backTarget = user
     ? {
-        text: user.role === "admin" ? "Back to review queue" : (user.setupStep === "done" ? t("common.backDash") : "Back to setup"),
-        href: user.role === "admin" ? "#/admin/verifications" : (user.setupStep === "done" ? "#/home" : "#/setup"),
+        text: user.role === "admin" ? "Back to review queue" : (setupDone ? t("common.backDash") : "Back to setup"),
+        href: user.role === "admin" ? "#/admin/verifications" : (setupDone ? "#/home" : "#/setup"),
       }
     : { text: t("common.backHome"), href: "#/" };
 
-  const readyMember = Boolean(user && (user.role === "admin" || (user.setupStep === "done" && user.termsAccepted)));
+  const readyMember = Boolean(user && (connected || user.role === "admin" || (setupDone && user.termsAccepted)));
   const page = readyMember
     ? pageHeading(title, backTarget)
     : element("section", "access-panel legal-public-panel");
@@ -124,26 +125,27 @@ export function renderSafety(_params, { user }) {
   });
 }
 
-export function renderContact(_params, { user }) {
-  const { page, readyMember, backTarget } = publicWrapper(t("page.contact"), user);
+export function renderContact(_params, { user, connected = false }) {
+  const { page, readyMember, backTarget } = publicWrapper(t("page.contact"), user, connected);
+  const ticketMode = !connected && readyMember && user.role !== "admin";
+  const emailHref = "mailto:" + supportContact.email;
 
   const infoCard = element("section", "card flow-card legal-card");
   if (!readyMember) infoCard.append(element("h1", "", t("page.contact")));
   infoCard.append(
-    element("p", "supporting-text", `Have a question, safety concern, or feedback? Reach our team (${supportContact.hours}).`),
+    element("p", "supporting-text", "Have a question, safety concern, or feedback? Email the HELPERO project group."),
     detailList([
-      ["Email", link(supportContact.email, "mailto:" + supportContact.email, "inline-action-pill")],
-      ["Phone", link(`Call ${supportContact.phone}`, "tel:" + supportContact.phoneHref, "inline-action-pill")],
+      ["Email", link(supportContact.email, emailHref, "inline-action-pill")],
       ["Service area", `${province}, Philippines`],
     ]),
   );
 
   const formCard = element("section", "card flow-card flow-form");
   formCard.append(
-    element("h2", "", readyMember ? "Submit a support ticket" : "Send us a message"),
-    element("p", "supporting-text", readyMember
+    element("h2", "", ticketMode ? "Submit a support ticket" : "Send us a message"),
+    element("p", "supporting-text", ticketMode
       ? "Tickets appear under Help & FAQ so you can track their status anytime."
-      : "Leave your name, email, and message and you'll receive an immediate reference number."),
+      : "Fill in the form to open a draft in your email app. Review and send it from there."),
   );
 
   const statusNotice = element("p", "status-notice");
@@ -154,9 +156,8 @@ export function renderContact(_params, { user }) {
   const form = element("form", "access-form");
   form.noValidate = true;
 
-  const isMember = Boolean(user && user.role !== "admin" && user.setupStep === "done" && user.termsAccepted);
   const fields = {};
-  if (!isMember) {
+  if (!ticketMode) {
     fields.name = field(form, "contact-name", "Full name", { id: "contact-name", autocomplete: "name", required: true });
     fields.email = field(form, "contact-email", "Email address", { id: "contact-email", type: "email", autocomplete: "email", required: true });
   }
@@ -167,24 +168,31 @@ export function renderContact(_params, { user }) {
   });
 
   const readValues = () => Object.fromEntries(Object.entries(fields).map(([k, ctrl]) => [k, ctrl.value]));
-  const rules = isMember ? supportTicketRules : guestContactRules;
+  const rules = ticketMode ? supportTicketRules : guestContactRules;
 
-  wireForm(form, fields, readValues, rules, button(isMember ? "Submit ticket" : "Send message", "action", "submit"), values => {
-    if (isMember) {
+  wireForm(form, fields, readValues, rules, button(ticketMode ? "Submit ticket" : "Open email draft", "action", "submit"), values => {
+    if (ticketMode) {
       const ticket = submitSupportTicket(user.id, values);
       form.reset();
       statusNotice.textContent = `Support ticket ${ticket.ticketNumber} submitted. Track it anytime under Help & FAQ.`;
-      statusNotice.hidden = false;
     } else {
-      const inquiry = submitGuestInquiry(values);
-      form.reset();
-      statusNotice.textContent = `Message received (${inquiry.referenceNumber}). Our team will follow up at ${inquiry.email}.`;
-      statusNotice.hidden = false;
+      const subject = encodeURIComponent(`[HELPERO] ${values.subject.trim()}`);
+      const body = encodeURIComponent([
+        `Name: ${values.name.trim()}`,
+        `Email: ${values.email.trim()}`,
+        `Topic: ${values.category}`,
+        "",
+        values.message.trim(),
+      ].join("\r\n"));
+      const draft = link("Open the draft again", `${emailHref}?subject=${subject}&body=${body}`, "inline-action-pill");
+      statusNotice.replaceChildren("Send the draft from your email app. ", draft);
+      draft.click();
     }
+    statusNotice.hidden = false;
   }, { sequential: false });
 
   formCard.append(form);
-  if (isMember) {
+  if (ticketMode) {
     formCard.append(actionsRow(link("View my tickets in Help & FAQ", "#/faq", "secondary-action")));
   }
 

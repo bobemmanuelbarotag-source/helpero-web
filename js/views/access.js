@@ -178,7 +178,7 @@ const heroFaqs = [
   },
   {
     question: "Who do I contact for support?",
-    answer: "Reach HELPERO Support at support@helpero.ph or +63 917 800 4357 (Mon–Sat, 8 AM – 6 PM PH). Once signed in, you can also submit a support ticket in Help or Ask HELPERO.",
+    answer: "Open Contact to email HELPERO about questions, concerns, or feedback.",
   },
 ];
 

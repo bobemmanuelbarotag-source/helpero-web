@@ -171,10 +171,9 @@ function quickPostActionAnswer(user, categoryId = "") {
 
 function supportHandoffAnswer() {
   return answer(
-    `Need a human? Reach HELPERO Support at ${supportContact.email} or call ${supportContact.phone} (${supportContact.hours}), or submit a support ticket right here.`,
+    `You can email HELPERO at ${supportContact.email} or submit a support ticket here.`,
     [
       { text: "Email support", href: "mailto:" + supportContact.email },
-      { text: "Call support", href: "tel:" + supportContact.phoneHref },
       { text: "Help & Tickets", href: "#/faq" },
     ],
     [],

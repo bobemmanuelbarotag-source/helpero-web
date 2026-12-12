@@ -42,10 +42,9 @@ export function openSupportTicketDialog(user, onCreated, defaultCategory = "") {
   const contactRow = element("div", "inline-contact-links");
   contactRow.append(
     link(supportContact.email, "mailto:" + supportContact.email, "inline-action-pill"),
-    link(`Call ${supportContact.phone}`, "tel:" + supportContact.phoneHref, "inline-action-pill"),
   );
   body.append(
-    element("p", "supporting-text", `Reach our human support team (${supportContact.hours}) or submit a ticket below.`),
+    element("p", "supporting-text", "Email the HELPERO project group or submit a ticket below."),
     contactRow,
   );
 
@@ -245,7 +244,7 @@ export function assistantPreview(user, signal) {
         recordAndShow(
           `Support ticket: ${ticket.subject}`,
           {
-            text: `Support ticket ${ticket.ticketNumber} submitted (${ticket.category}). Our human support team can also be reached at ${supportContact.email} or ${supportContact.phone}.`,
+            text: `Support ticket ${ticket.ticketNumber} submitted (${ticket.category}). You can also email ${supportContact.email}.`,
             choices: [],
             links: [{ text: "View my tickets in Help", href: "#/faq" }],
             actions: [],

@@ -223,7 +223,11 @@ export function firebaseRoutes(routes, session, { profiles, bookings, assistant,
     chat: (params, context) => renderSharedChat(messages, profiles, params, context),
   };
   return routes.map(route => {
-    if (route.access === "public" && route.path[0] !== "contact") return route;
+    if (route.access === "public") {
+      return route.path[0] === "contact"
+        ? { ...route, render: (params, context) => route.render(params, { ...context, connected: true }) }
+        : route;
+    }
     const first = route.path[0];
     const render = first ? (renderBySegment[first] ?? pending) : renderRoleSelection;
     return {

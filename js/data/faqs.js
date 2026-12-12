@@ -1,8 +1,5 @@
 export const supportContact = Object.freeze({
-  email: "support@helpero.ph",
-  phone: "+63 917 800 4357",
-  phoneHref: "+639178004357",
-  hours: "Mon–Sat, 8:00 AM – 6:00 PM (Philippine time)",
+  email: "ejjeje391@gmail.com",
 });
 
 export const faqs = [
@@ -70,7 +67,7 @@ export const faqs = [
     id: "report",
     category: "Safety & Trust",
     question: "How do I report a worker, client, message, or abusive review?",
-    answer: "In any chat conversation, use the Block or Report buttons in the header to stop contact or flag inappropriate messages. On any review card, click Report to flag abusive or fake reviews. For urgent concerns, submit a Support ticket from Help or contact support@helpero.ph.",
+    answer: `In any chat conversation, use the Block or Report buttons in the header to stop contact or flag inappropriate messages. On any review card, click Report to flag abusive or fake reviews. For help, email ${supportContact.email}.`,
   },
   {
     id: "attachment",

@@ -15,7 +15,7 @@ export function renderFaq(_params, { state, user, navigate, routeState, saveRout
   const supportCopy = element("div", "support-hub-copy");
   supportCopy.append(
     element("h2", "", t("faq.needSupport")),
-    element("p", "supporting-text", `Reach our support team (${supportContact.hours}) or submit a support ticket.`),
+    element("p", "supporting-text", "Email HELPERO or submit a support ticket."),
   );
   const submitTicketBtn = button(t("faq.submitTicket"), "action");
   submitTicketBtn.addEventListener("click", () => {
@@ -26,7 +26,6 @@ export function renderFaq(_params, { state, user, navigate, routeState, saveRout
   const channels = element("div", "inline-contact-links");
   channels.append(
     link(supportContact.email, "mailto:" + supportContact.email, "inline-action-pill"),
-    link(`Call ${supportContact.phone}`, "tel:" + supportContact.phoneHref, "inline-action-pill"),
     link(t("dash.askHelpero"), "#/assistant", "inline-action-pill"),
   );
   supportCard.append(supportTop, channels);
