@@ -842,7 +842,7 @@ function readFields(fields) {
   return Object.fromEntries(Object.entries(fields).map(([key, control]) => [key, control.value]));
 }
 
-export function renderAuth({ role }, { state, navigate, signal, query }, mode) {
+export function renderAuth({ role }, { state, navigate, signal, query }, mode, shared) {
   const signUp = mode === "signup";
   const isAdmin = role === "admin";
   const label = isAdmin ? "Reviewer" : roles.find(item => item.id === role).title;
@@ -852,12 +852,14 @@ export function renderAuth({ role }, { state, navigate, signal, query }, mode) {
     "auth-card",
   );
 
-  if (query?.get("reset") === "1") {
+  if (!shared && query?.get("reset") === "1") {
     const notice = element("p", "status-notice", "Your password has been reset. Log in with your new password.");
     notice.setAttribute("role", "status");
     card.append(notice);
   }
-  if (isAdmin) {
+  if (shared) {
+    card.append(element("p", "supporting-text", "Use your team-provided account for shared bookings, messages, and profiles."));
+  } else if (isAdmin) {
     card.append(element("p", "supporting-text", "Sign in to review pending member ID verifications. Demo reviewer: admin@helpero.com / password123."));
   } else if (signUp) {
     const otherTitle = role === "worker" ? "Client" : "Worker";
@@ -914,6 +916,10 @@ export function renderAuth({ role }, { state, navigate, signal, query }, mode) {
   wireForm(form, fields, () => readFields(fields), rules,
     button(signUp ? "Create account" : "Log in", "action", "submit"),
     async values => {
+      if (shared) {
+        await shared.signIn(role, values);
+        return;
+      }
       clearRecoveryBox();
       try {
         const next = await (signUp ? signup(role, values, signal) : login(role, values, signal));
@@ -965,7 +971,14 @@ export function renderAuth({ role }, { state, navigate, signal, query }, mode) {
     });
 
   const authFooter = element("div", "auth-footer");
-  if (!isAdmin) {
+  if (shared) {
+    const demo = element("p", "auth-switch");
+    demo.append(
+      link("Use a browser demo account", shared.demoHref, "auth-switch-link"),
+      document.createTextNode(" · Demo activity stays in this browser."),
+    );
+    authFooter.append(demo);
+  } else if (!isAdmin) {
     const switchPrompt = element("p", "auth-switch");
     switchPrompt.append(
       document.createTextNode(signUp ? "Already have an account? " : "New to HELPERO? "),

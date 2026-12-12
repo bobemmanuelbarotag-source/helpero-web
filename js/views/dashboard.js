@@ -35,7 +35,7 @@ function records(title, items, emptyText, route, statusText = record => record.s
   return section;
 }
 
-function renderCategoryCard(category, count) {
+export function renderCategoryCard(category, count) {
   const item = element("li", "card category-card");
   const browse = link("", "#/workers/" + category.id);
 
@@ -48,14 +48,14 @@ function renderCategoryCard(category, count) {
   media.append(image);
 
   const info = element("span", "category-info");
-  info.append(
-    element("span", "category-label", category.label),
-    element(
+  info.append(element("span", "category-label", category.label));
+  if (count !== undefined) {
+    info.append(element(
       "span",
       "category-meta" + (count > 0 ? " has-workers" : " is-empty"),
       count > 0 ? `${count} ${count === 1 ? "worker" : "workers"}` : "Post a task",
-    ),
-  );
+    ));
+  }
 
   browse.append(media, info);
   item.append(browse);

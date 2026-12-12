@@ -1,11 +1,15 @@
 import { actionsRow, brand, button, element, errorLine, field, link, renderMessage, wireForm } from "../ui.js";
-import { changePasswordRules, forgotPasswordRules, loginRules } from "../validation.js";
+import { changePasswordRules, forgotPasswordRules } from "../validation.js";
 import { mountSharedIdentity, renderProfileEditor, renderSharedDirectory, renderSharedProfile } from "./firebase-profile.js";
 import { renderCloudBook, renderCloudBookings, renderCloudBooking } from "./firebase-bookings.js";
 import { messageButton, messagesLink, renderSharedChat, renderSharedInbox } from "./firebase-messages.js";
 import { mountTaskBoard, renderSharedPost, renderSharedTask, renderSharedTaskBoard } from "./firebase-tasks.js";
 import { renderSharedReview } from "./firebase-reviews.js";
 import { notificationsLink, renderSharedNotifications } from "./firebase-notifications.js";
+import { categories, categoryLabel } from "../data/categories.js";
+import { bookingStatus } from "../domain.js";
+import { renderCategoryCard } from "./dashboard.js";
+import { renderAuth, renderRoleSelection } from "./access.js";
 
 const labels = { client: "Client", worker: "Worker" };
 
@@ -53,40 +57,45 @@ const emailField = ["email", "Email", { type: "email", autocomplete: "username" 
 const passwordOptions = { type: "password", autocomplete: "current-password" };
 const newPasswordOptions = { type: "password", autocomplete: "new-password" };
 
-export function firebaseRoutes(routes, session, mode, { profiles, bookings, assistant, messages, tasks, reviews, notifications }) {
-  function entry() {
-    const issue = session.issue();
-    const { view, card } = page("HELPERO Firebase sign-in", issue ||
-      (mode === "emulator" ? "Local Firebase emulator preview." : "Sign in with a team-provisioned HELPERO account."));
-    if (issue) {
-      const retry = button("Retry");
-      retry.addEventListener("click", () => { retry.disabled = true; session.retry(); });
-      const error = errorLine();
-      card.append(actionsRow(retry, signOutButton(session, error)), error);
-    } else {
-      const demo = new URL(location.href);
-      demo.searchParams.set("firebase", "demo");
-      demo.hash = "#/";
-      card.append(actionsRow(
-        link("Client sign-in", "#/login/client", "action"),
-        link("Worker sign-in", "#/login/worker", "secondary-action"),
-        link("Open browser demo", demo.href, "secondary-action"),
-      ));
-    }
+function demoHref(hash) {
+  const url = new URL(location.href);
+  url.searchParams.set("firebase", "demo");
+  url.hash = hash;
+  return url.href;
+}
+
+export function firebaseRoutes(routes, session, { profiles, bookings, assistant, messages, tasks, reviews, notifications }) {
+  function accountIssue(issue) {
+    const { view, card } = page("Could not open your HELPERO account", issue);
+    const retry = button("Retry");
+    retry.addEventListener("click", () => { retry.disabled = true; session.retry(); });
+    const error = errorLine();
+    card.append(actionsRow(retry, signOutButton(session, error)), error);
     return view;
   }
 
-  function login({ role }) {
-    if (!labels[role]) return entry();
-    const { view, card } = page(labels[role] + " sign-in", "Use your HELPERO demo email and password.");
-    addForm(card, [emailField, ["password", "Password", passwordOptions]], loginRules, "Log in",
-      values => session.signIn(role, values));
-    card.append(actionsRow(link("Forgot password?", "#/forgot-password/" + role), link("Back to role selection", "#/")));
+  function login(params, context) {
+    const hash = "#/login/" + params.role;
+    if (params.role === "admin") {
+      return renderMessage("Reviewer sign-in", "The classroom reviewer is available in the browser demo.", {
+        href: demoHref(hash), text: "Continue to reviewer sign-in",
+      });
+    }
+    return renderAuth(params, context, "login", { signIn: session.signIn, demoHref: demoHref(hash) });
+  }
+
+  function signup({ role }) {
+    const { view, card } = page("Sign up as " + labels[role],
+      "You can create an account for the browser demo. A team-provided account is required for shared bookings and messages.");
+    card.append(actionsRow(
+      link("Create a browser demo account", demoHref("#/signup/" + role), "action"),
+      link("Back to homepage", "#/", "secondary-action"),
+    ));
     return view;
   }
 
   function reset({ role = "client" }) {
-    if (!labels[role]) return entry();
+    if (!labels[role]) return login({ role });
     const { view, card } = page("Reset password", "Firebase sends a password reset link to the account's email.");
     const status = statusLine();
     addForm(card, [emailField], forgotPasswordRules, "Send reset link", async ({ email }) => {
@@ -98,27 +107,65 @@ export function firebaseRoutes(routes, session, mode, { profiles, bookings, assi
   }
 
   function home(_params, context) {
-    const { user } = context;
-    const { view, card } = page(labels[user.role] + " dashboard", "Signed in as " + user.name + ".");
-    mountSharedIdentity(card, card.querySelector(".supporting-text"), context, profiles);
+    const { user, signal } = context;
+    const client = user.role === "client";
+    const view = element("div", "connected-home");
+    const header = element("header", "connected-home-header");
+    const nav = element("nav", "connected-home-nav");
+    nav.setAttribute("aria-label", "Dashboard navigation");
     const error = errorLine();
-    const actions = actionsRow(
-      link("My profile", "#/profile", "action"),
-      link("Account settings", "#/account", "secondary-action"),
+    nav.append(
+      link("Bookings", "#/bookings", "secondary-action"),
+      link("Tasks", "#/tasks", "secondary-action"),
+      messagesLink(messages, context), notificationsLink(notifications, context),
     );
-    if (user.role === "client") actions.append(link("Find workers", "#/workers", "secondary-action"), link("Post a task", "#/post", "secondary-action"));
-    actions.append(link("Tasks", "#/tasks", "secondary-action"));
-    actions.append(link("Bookings", "#/bookings", "secondary-action"), link("Ask HELPERO", "#/assistant", "secondary-action"));
-    actions.append(messagesLink(messages, context));
-    actions.append(notificationsLink(notifications, context));
-    actions.append(signOutButton(session, error));
+    header.append(brand(), nav);
+    const banner = element("section", "connected-home-banner card");
+    const identity = element("div", "connected-home-identity");
+    const name = element("p", "supporting-text", "Signed in as " + user.name + ".");
+    identity.append(element("h1", "", labels[user.role] + " dashboard"), name);
+    mountSharedIdentity(identity, name, context, profiles);
+    const actions = actionsRow(
+      ...(client ? [link("Find workers", "#/workers", "action"), link("Post a task", "#/post", "secondary-action")]
+        : [link("Browse matching tasks", "#/tasks", "action")]),
+      link("Ask HELPERO", "#/assistant", "secondary-action"),
+    );
+    const accountActions = actionsRow(link("My profile", "#/profile", "secondary-action"),
+      link("Account settings", "#/account", "secondary-action"), signOutButton(session, error));
     for (const role of user.roles.filter(role => role !== user.role)) {
       const switcher = button("Switch to " + labels[role], "secondary-action");
       switcher.addEventListener("click", () => session.switchRole(role));
-      actions.append(switcher);
+      accountActions.append(switcher);
     }
-    card.append(actions, error);
-    mountTaskBoard(card, tasks, profiles, context, true);
+    banner.append(identity, actions);
+    view.append(header, banner);
+    const workspace = element("div", "connected-home-workspace");
+    if (client) {
+      const services = element("section", "connected-home-section");
+      const grid = element("ul", "category-grid connected-home-services");
+      grid.append(...categories.map(category => renderCategoryCard(category)));
+      services.append(element("h2", "", "Service categories"), grid);
+      workspace.append(services);
+    } else {
+      const requests = element("section", "connected-home-section");
+      const records = element("div", "records");
+      const showStatus = text => records.replaceChildren(element("p", "card empty-state supporting-text", text));
+      requests.append(element("h2", "", "Booking requests"), records);
+      workspace.append(requests);
+      showStatus("Loading booking requests…");
+      bookings.watchList(user, items => {
+        const pending = items.filter(item => item.status === bookingStatus.pending).slice(0, 3);
+        if (!pending.length) { showStatus("No new booking requests."); return; }
+        records.replaceChildren(...pending.map(item => {
+          const row = element("article", "card record");
+          row.append(link(categoryLabel(item.categoryId), "#/booking/" + item.id),
+            element("span", "status-pill", item.status));
+          return row;
+        }));
+      }, () => showStatus("Could not load booking requests."), signal);
+    }
+    mountTaskBoard(workspace, tasks, profiles, context, true);
+    view.append(accountActions, error, workspace);
     return view;
   }
 
@@ -151,7 +198,7 @@ export function firebaseRoutes(routes, session, mode, { profiles, bookings, assi
   }
 
   const renderBySegment = {
-    login, "forgot-password": reset, home, account,
+    login, signup, "forgot-password": reset, home, account,
     profile: (_params, context) => renderSharedProfile(profiles, context, context.query.get("user") || context.user.id, false, undefined, reviews),
     workers: (params, context) => renderSharedDirectory(profiles, params, context, reviews),
     worker: ({ workerId }, context) => renderSharedProfile(profiles, context, workerId, true,
@@ -172,11 +219,14 @@ export function firebaseRoutes(routes, session, mode, { profiles, bookings, assi
   return routes.map(route => {
     if (route.access === "public" && route.path[0] !== "contact") return route;
     const first = route.path[0];
-    const render = first ? (renderBySegment[first] ?? pending) : entry;
+    const render = first ? (renderBySegment[first] ?? pending) : renderRoleSelection;
     return {
       ...route,
       ...(first === "tasks" ? { role: undefined } : {}),
-      render: (params, context) => session.issue() ? entry() : render(params, context),
+      render: (params, context) => {
+        const issue = session.issue();
+        return issue ? accountIssue(issue) : render(params, context);
+      },
     };
   });
 }

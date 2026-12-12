@@ -320,7 +320,7 @@ try {
 
   await route(a, "home");
   await button(a, "Log out").click();
-  await heading(a, "HELPERO Firebase sign-in");
+  await a.locator(".role-selection .hero-title").waitFor();
   await signIn(a, observer, "client");
   await inbox(a);
   await status(a, "No conversations yet.");

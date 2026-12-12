@@ -169,7 +169,7 @@ async function bootFirebase(mode) {
         return generator(prompt, user);
       } : undefined,
     });
-    const refresh = startRouter(outlet, firebaseRoutes(routes, session, mode,
+    const refresh = startRouter(outlet, firebaseRoutes(routes, session,
       { profiles, bookings, assistant, messages, tasks, reviews, notifications }), session.logout, {
       read: session.state,
       beforeRender() {},

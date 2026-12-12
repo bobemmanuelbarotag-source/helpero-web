@@ -78,7 +78,10 @@ const button = (page, name) => page.getByRole("button", { name, exact: true });
 const control = (page, name) => page.getByLabel(name, { exact: true });
 
 async function signIn(page, fixture, role) {
-  await route(page, "login/" + role);
+  await route(page, "");
+  await page.locator(".hero-signin-strip .hero-signin-link").filter({
+    hasText: role === "worker" ? "Worker sign-in" : "Client sign-in",
+  }).click();
   await control(page, "Email").fill(fixture.email);
   await control(page, "Password").fill(password);
   await button(page, "Log in").click();
@@ -98,17 +101,42 @@ try {
   const [a, b] = await Promise.all([phone.newPage(), laptop.newPage()]);
   for (const attempt of ["bookings", "tasks", "notifications", "chat/invalid", "profile"]) {
     await route(a, attempt);
-    await heading(a, "HELPERO Firebase sign-in");
+    await a.locator(".role-selection .hero-title").waitFor();
   }
-  const demo = await a.getByRole("link", { name: "Open browser demo" }).getAttribute("href");
-  assert.equal(new URL(demo).searchParams.get("firebase"), "demo");
-  await a.goto(demo);
-  const signup = a.locator(".role-selection .hero-btn-primary");
+  assert.equal(await a.getByRole("heading", { name: "HELPERO Firebase sign-in" }).count(), 0);
+  for (const width of [320, 375, 768, 1280]) {
+    await a.setViewportSize({ width, height: 812 });
+    assert.equal(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true, "Landing page has horizontal overflow at " + width + " px");
+  }
+  await a.setViewportSize({ width: 320, height: 812 });
+  await route(a, "signup/client");
+  await a.getByRole("link", { name: "Create a browser demo account" }).click();
+  await heading(a, "Create client account");
+  assert.equal(new URL(a.url()).searchParams.get("firebase"), "demo");
+  await a.goto(base + "#/");
+  for (const [page, role, email, name] of [
+    [a, "client", "client@helpero.com", "Gaile"],
+    [b, "worker", "anna@helpero.com", "Anna"],
+  ]) {
+    await route(page, "login/" + role);
+    await page.getByRole("link", { name: "Use a browser demo account" }).click();
+    await control(page, "Email").fill(email);
+    await control(page, "Password").fill("password123");
+    await button(page, "Log in").click();
+    await page.locator(".dashboard-shell").waitFor();
+    assert.equal(new URL(page.url()).searchParams.get("firebase"), "demo");
+    await heading(page, "Hi, " + name);
+  }
+  // Use a clean context to exercise the public demo landing and language switch.
+  const guest = await browser.newPage();
+  await guest.goto(new URL("?firebase=demo", base).href);
+  const signup = guest.locator(".role-selection .hero-btn-primary");
   await signup.waitFor();
   const english = await signup.textContent();
-  await a.evaluate(async () => (await import("/js/i18n.js")).setLanguage("fil"));
-  await a.waitForFunction(previous => document.querySelector(".hero-btn-primary")?.textContent !== previous, english);
-  await a.evaluate(async () => (await import("/js/i18n.js")).setLanguage("en"));
+  await guest.evaluate(async () => (await import("/js/i18n.js")).setLanguage("fil"));
+  await guest.waitForFunction(previous => document.querySelector(".hero-btn-primary")?.textContent !== previous, english);
+  await guest.close();
   await Promise.all([signIn(a, client, "client"), signIn(b, worker, "worker")]);
 
   await route(a, "bookings");
@@ -154,9 +182,9 @@ try {
   }
   await route(a, "home");
   await button(a, "Log out").click();
-  await heading(a, "HELPERO Firebase sign-in");
+  await a.locator(".role-selection .hero-title").waitFor();
   await route(a, "notifications");
-  await heading(a, "HELPERO Firebase sign-in");
+  await a.locator(".role-selection .hero-title").waitFor();
   await route(b, "home");
   await heading(b, "Worker dashboard");
   console.log("PASS invalid record recovery, offline/reconnect, 320/375/768/1280 px, and independent logout");

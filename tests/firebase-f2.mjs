@@ -280,9 +280,9 @@ try {
   await heading(b, workerName);
   await route(b, "home");
   await button(b, "Log out").click();
-  await heading(b, "HELPERO Firebase sign-in");
+  await b.locator(".role-selection .hero-title").waitFor();
   await b.goto(share);
-  await heading(b, "HELPERO Firebase sign-in");
+  await b.locator(".role-selection .hero-title").waitFor();
   await heading(a, "Account settings");
   for (const page of [a, c]) assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await a.setViewportSize({ width: 320, height: 812 });

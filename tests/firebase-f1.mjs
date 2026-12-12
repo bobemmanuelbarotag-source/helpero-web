@@ -119,8 +119,8 @@ try {
   a.on("pageerror", error => console.error("Client page:", error));
   b.on("pageerror", error => console.error("Worker page:", error));
   await a.goto(url("#/account"));
-  await heading(a, "HELPERO Firebase sign-in");
-  await a.getByRole("link", { name: "Client sign-in" }).click();
+  await a.locator(".role-selection .hero-title").waitFor();
+  await a.locator(".hero-signin-strip").getByRole("link", { name: "Client sign-in" }).click();
   await login(a, client, "Wrong-password-93");
   await a.getByText("Could not sign in with that email and password.").waitFor();
   await login(a, client);
@@ -151,9 +151,9 @@ try {
   await a.getByText("Password updated.").waitFor();
   await a.getByRole("link", { name: "Back to dashboard" }).click();
   await a.getByRole("button", { name: "Log out" }).click();
-  await heading(a, "HELPERO Firebase sign-in");
+  await a.locator(".role-selection .hero-title").waitFor();
   await a.goto(url("#/account"));
-  await heading(a, "HELPERO Firebase sign-in");
+  await a.locator(".role-selection .hero-title").waitFor();
   await heading(b, "Worker dashboard");
 
   await a.goto(url("#/forgot-password/client"));
