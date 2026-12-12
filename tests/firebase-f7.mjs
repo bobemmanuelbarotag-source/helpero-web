@@ -205,6 +205,22 @@ try {
   await a.locator("#connectivity-banner.is-online").waitFor();
   await route(a, "home");
   await heading(a, "Client dashboard");
+  for (const [page, role] of [[a, "Client"], [b, "Worker"]]) {
+    await route(page, "home");
+    await heading(page, role + " dashboard");
+    const nav = page.locator(".connected-home-banner + .connected-home-nav");
+    assert.deepEqual(await nav.locator("a").evaluateAll(links => links.map(link => link.getAttribute("href"))),
+      ["#/bookings", "#/tasks", "#/messages", "#/notifications", "#/profile", "#/account"]);
+    assert.equal(await nav.locator(":scope > :last-child").textContent(), "Log out");
+    for (const width of [320, 375, 680, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 812 });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
+        role + " dashboard has horizontal overflow at " + width + " px");
+      assert.equal(await nav.locator(":scope > *").evaluateAll(items => items.every(item => item.offsetHeight >= 44)), true,
+        role + " dashboard has a short navigation target at " + width + " px");
+    }
+  }
+  console.log("PASS both dashboards show one ordered navigation grid below the banner with Log out last");
   for (const width of [320, 375, 768, 1280]) {
     await a.setViewportSize({ width, height: 812 });
     for (const routeName of ["home", "post", "notifications", "tasks", "messages"]) {

@@ -111,15 +111,7 @@ export function firebaseRoutes(routes, session, { profiles, bookings, assistant,
     const client = user.role === "client";
     const view = element("div", "connected-home");
     const header = element("header", "connected-home-header");
-    const nav = element("nav", "connected-home-nav");
-    nav.setAttribute("aria-label", "Dashboard navigation");
-    const error = errorLine();
-    nav.append(
-      link("Bookings", "#/bookings", "secondary-action"),
-      link("Tasks", "#/tasks", "secondary-action"),
-      messagesLink(messages, context), notificationsLink(notifications, context),
-    );
-    header.append(brand(), nav);
+    header.append(brand());
     const banner = element("section", "connected-home-banner card");
     const identity = element("div", "connected-home-identity");
     const name = element("p", "supporting-text", "Signed in as " + user.name + ".");
@@ -130,15 +122,25 @@ export function firebaseRoutes(routes, session, { profiles, bookings, assistant,
         : [link("Browse matching tasks", "#/tasks", "action")]),
       link("Ask HELPERO", "#/assistant", "secondary-action"),
     );
-    const accountActions = actionsRow(link("My profile", "#/profile", "secondary-action"),
-      link("Account settings", "#/account", "secondary-action"), signOutButton(session, error));
+    const nav = element("nav", "connected-home-nav");
+    nav.setAttribute("aria-label", "Dashboard navigation");
+    nav.append(
+      link("Bookings", "#/bookings", "secondary-action"),
+      link("Tasks", "#/tasks", "secondary-action"),
+      messagesLink(messages, context),
+      notificationsLink(notifications, context),
+      link("My profile", "#/profile", "secondary-action"),
+      link("Account settings", "#/account", "secondary-action"),
+    );
     for (const role of user.roles.filter(role => role !== user.role)) {
       const switcher = button("Switch to " + labels[role], "secondary-action");
       switcher.addEventListener("click", () => session.switchRole(role));
-      accountActions.append(switcher);
+      nav.append(switcher);
     }
+    const error = errorLine();
+    nav.append(signOutButton(session, error));
     banner.append(identity, actions);
-    view.append(header, banner);
+    view.append(header, banner, nav, error);
     const workspace = element("div", "connected-home-workspace");
     if (client) {
       const services = element("section", "connected-home-section");
@@ -165,7 +167,7 @@ export function firebaseRoutes(routes, session, { profiles, bookings, assistant,
       }, () => showStatus("Could not load booking requests."), signal);
     }
     mountTaskBoard(workspace, tasks, profiles, context, true);
-    view.append(accountActions, error, workspace);
+    view.append(workspace);
     return view;
   }
 
