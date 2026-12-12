@@ -6,6 +6,13 @@ import { doc, getDocFromServer } from "https://www.gstatic.com/firebasejs/12.11.
 import { InputError } from "../domain.js";
 import { isRole, normalizeEmail } from "../validation.js";
 
+// Demo sign-in emails map to reserved test addresses without real inboxes.
+const demoAccounts = new Map([
+  ["client@helpero.com", { role: "client", email: "classroom-client@helpero.example" }],
+  ["anna@helpero.com", { role: "worker", email: "classroom-anna@helpero.example" }],
+]);
+const demoEmails = new Set([...demoAccounts.values()].map(account => account.email));
+
 export function createAuthSession({ auth, db }) {
   let user;
   let error;
@@ -38,7 +45,8 @@ export function createAuthSession({ auth, db }) {
         }
         const stored = sessionStorage.getItem("helpero.firebase.role." + identity.uid);
         const role = [requestedRole, stored].find(value => roles.includes(value)) ?? roles[0];
-        user = { id: identity.uid, name: account.displayName || "Demo member", roles, role, bookingVerified: account.bookingVerified === true };
+        user = { id: identity.uid, name: account.displayName || "Demo member", roles, role,
+          bookingVerified: account.bookingVerified === true, demoAccount: demoEmails.has(normalizeEmail(identity.email ?? "")) };
         sessionStorage.setItem("helpero.firebase.role." + identity.uid, role);
       } catch {
         if (currentRevision === revision) {
@@ -53,9 +61,14 @@ export function createAuthSession({ auth, db }) {
 
   async function signIn(role, { email, password }) {
     if (auth.currentUser) throw new InputError("Sign out of the current account first.");
+    const enteredEmail = normalizeEmail(email);
+    const demo = demoAccounts.get(enteredEmail);
+    if (demo && demo.role !== role) {
+      throw new InputError("Use the " + demo.role + " sign-in for this demo account.", "email");
+    }
     preferredRole = role;
     try {
-      await signInWithEmailAndPassword(auth, normalizeEmail(email), password);
+      await signInWithEmailAndPassword(auth, demo?.email ?? enteredEmail, password);
     } catch (failure) {
       preferredRole = undefined;
       if (failure.code === "auth/network-request-failed") throw new InputError("Could not reach Firebase. Check the connection.");
@@ -82,7 +95,11 @@ export function createAuthSession({ auth, db }) {
     },
     signIn,
     requestReset(email) {
-      return sendPasswordResetEmail(auth, normalizeEmail(email)).catch(failure => {
+      const enteredEmail = normalizeEmail(email);
+      if (demoAccounts.has(enteredEmail) || demoEmails.has(enteredEmail)) {
+        throw new InputError("Use the password provided for the demo account.", "email");
+      }
+      return sendPasswordResetEmail(auth, enteredEmail).catch(failure => {
         if (failure.code !== "auth/user-not-found") throw failure;
       });
     },

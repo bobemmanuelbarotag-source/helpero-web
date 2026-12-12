@@ -34,13 +34,17 @@ const seed = async (path, fields) => {
   assert.equal(result.status, 200, await result.text());
 };
 
-async function account(name, roles, skills = null) {
-  const email = "f7-" + name.toLowerCase().replaceAll(" ", "-") + "-" + nonce + "@example.test";
-  const response = await fetch(auth + "/accounts:signUp?key=demo-helpero-local", {
+async function account(name, roles, skills = null, fixtureEmail) {
+  const email = fixtureEmail ?? ("f7-" + name.toLowerCase().replaceAll(" ", "-") + "-" + nonce + "@example.test");
+  const sign = method => fetch(auth + "/accounts:" + method + "?key=demo-helpero-local", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, returnSecureToken: true }),
+    body: JSON.stringify({ email, password: fixtureEmail ? "password123" : password, returnSecureToken: true }),
   });
+  let response = await sign("signUp");
+  if (fixtureEmail && (await response.clone().json()).error?.message === "EMAIL_EXISTS") {
+    response = await sign("signInWithPassword");
+  }
   assert.equal(response.status, 200, await response.clone().text());
   const { localId: uid, idToken: token } = await response.json();
   await seed("/accounts/" + uid, { displayName: string(name), roles: strings(roles), bookingVerified: bool(true) });
@@ -83,7 +87,7 @@ async function signIn(page, fixture, role) {
     hasText: role === "worker" ? "Worker sign-in" : "Client sign-in",
   }).click();
   await control(page, "Email").fill(fixture.email);
-  await control(page, "Password").fill(password);
+  await control(page, "Password").fill(fixture.password ?? password);
   await button(page, "Log in").click();
   await heading(page, (role === "worker" ? "Worker" : "Client") + " dashboard");
 }
@@ -92,6 +96,8 @@ let browser;
 try {
   const client = await account("Release Client", ["client"]);
   const worker = await account("Release Worker", ["worker"]);
+  const demoClient = await account("Gaile Avellana", ["client"], null, "classroom-client@helpero.example");
+  const demoWorker = await account("Anna R.", ["worker"], ["house-cleaning"], "classroom-anna@helpero.example");
   browser = await chromium.launch({
     ...(process.env.HELPERO_CHROME ? { executablePath: process.env.HELPERO_CHROME } : {}),
     args: ["--no-first-run"],
@@ -120,7 +126,8 @@ try {
     [b, "worker", "anna@helpero.com", "Anna"],
   ]) {
     await route(page, "login/" + role);
-    await page.getByRole("link", { name: "Use a browser demo account" }).click();
+    assert.equal(await page.getByRole("link", { name: "Use a browser demo account" }).count(), 0);
+    await page.goto(new URL("?firebase=demo#/login/" + role, base).href);
     await control(page, "Email").fill(email);
     await control(page, "Password").fill("password123");
     await button(page, "Log in").click();
@@ -136,7 +143,33 @@ try {
   const english = await signup.textContent();
   await guest.evaluate(async () => (await import("/js/i18n.js")).setLanguage("fil"));
   await guest.waitForFunction(previous => document.querySelector(".hero-btn-primary")?.textContent !== previous, english);
+  await route(guest, "login/client");
+  await control(guest, "Email").fill("anna@helpero.com");
+  await control(guest, "Password").fill("password123");
+  await button(guest, "Log in").click();
+  await status(guest, "Use the worker sign-in for this demo account.");
+  await route(guest, "forgot-password/client");
+  await control(guest, "Email").fill("client@helpero.com");
+  await button(guest, "Send reset link").click();
+  await status(guest, "Use the password provided for the demo account.");
   await guest.close();
+  for (const [fixture, role, email] of [
+    [demoClient, "client", "client@helpero.com"],
+    [demoWorker, "worker", "anna@helpero.com"],
+  ]) {
+    const page = await browser.newPage();
+    await signIn(page, {email, password:"password123"}, role);
+    const uid = await page.evaluate(async () => {
+      const {getAuth} = await import("https://www.gstatic.com/firebasejs/12.11.0/firebase-auth.js");
+      return getAuth().currentUser?.uid;
+    });
+    assert.equal(uid, fixture.uid);
+    await route(page, "account");
+    await heading(page, "Account settings");
+    assert.equal(await page.getByRole("button", {name:"Change password", exact:true}).count(), 0);
+    await page.close();
+  }
+  console.log("PASS both demo emails sign in to their Firebase accounts directly from the normal forms");
   await Promise.all([signIn(a, client, "client"), signIn(b, worker, "worker")]);
 
   await route(a, "bookings");

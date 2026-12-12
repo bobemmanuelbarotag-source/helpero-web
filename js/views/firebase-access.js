@@ -77,11 +77,11 @@ export function firebaseRoutes(routes, session, { profiles, bookings, assistant,
   function login(params, context) {
     const hash = "#/login/" + params.role;
     if (params.role === "admin") {
-      return renderMessage("Reviewer sign-in", "The classroom reviewer is available in the browser demo.", {
+      return renderMessage("Reviewer sign-in", "The reviewer is available in the browser demo.", {
         href: demoHref(hash), text: "Continue to reviewer sign-in",
       });
     }
-    return renderAuth(params, context, "login", { signIn: session.signIn, demoHref: demoHref(hash) });
+    return renderAuth(params, context, "login", session.signIn);
   }
 
   function signup({ role }) {
@@ -172,6 +172,10 @@ export function firebaseRoutes(routes, session, { profiles, bookings, assistant,
   function account(_params, context) {
     const { view, card } = page("Account settings", "Manage your profile, private details and sign-in.");
     renderProfileEditor(card, context, profiles);
+    if (context.user.demoAccount) {
+      card.append(link("Back to dashboard", "#/home"));
+      return view;
+    }
     card.append(element("h2", "", "Change password"));
     const status = statusLine();
     addForm(card, [
