@@ -1,4 +1,4 @@
-// Reserved final evaluation. Do not import into the app or score before phase A4.
+// Held-out questions for the assistant classifier's final evaluation.
 export const finalCases = [
   {"label":"booking.status","language":"en","text":"Did my cleaner already agree to the appointment I made?"},
   {"label":"booking.status","language":"fil","text":"Naayos na ba ang iskedyul para sa hiniling kong serbisyo?"},
